@@ -1,0 +1,30 @@
+[workspace]
+resolver = "3"
+members = ["crates/checkable-seal", "crates/checkable-schema", "crates/checkable-vlrs", "crates/checkable-vcrs", "crates/checkable-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+homepage = "https://checkablelaw.org"
+repository = "https://github.com/checkablelaw/checkable-cli"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+cast_lossless = "warn"
+cloned_instead_of_copied = "warn"
+format_collect = "warn"
+format_push_string = "warn"
+inefficient_to_string = "warn"
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
+needless_pass_by_value = "warn"
+redundant_clone = "warn"
+return_self_not_must_use = "warn"
+unnecessary_wraps = "warn"

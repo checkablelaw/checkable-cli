@@ -1,0 +1,45 @@
+Checkable CLI
+Copyright 2026 The Checkable Law contributors
+
+checkable-vlrs, and the check binary built with it, carry five JSON Schemas of the
+Verified Legal Reference Standard (VLRS), version 0.1.0-beta.1, in
+crates/checkable-vlrs/schema/:
+
+  schema/citation.schema.json
+  schema/fault-row.schema.json
+  schema/formalisation.schema.json
+  schema/reference.schema.json
+  schema/vector.schema.json
+
+VLRS is drafted by Steddle and licensed under Creative Commons Attribution 4.0
+International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+Source: https://vlrs.org/schema/0.1.0-beta.1/, from the repository
+checkablelaw/vlrs at commit 2bea86f. The files are copied unchanged; a test holds
+them byte for byte equal to the standard's own schema folder.
+
+VLRS is a draft for consultation and is not legal advice. It comes
+without warranty, as section 5 of CC BY 4.0 sets out.
+
+checkable-vcrs, and the check binary built with it, carry three JSON Schemas of
+the Verified Claimant Register Standard (VCRS), version 0.2.0-beta.2, in
+crates/checkable-vcrs/schema/:
+
+  schema/conformance.schema.json
+  schema/export.schema.json
+  schema/record.schema.json
+
+and its ten annexes as JSON, in crates/checkable-vcrs/annexes/:
+
+  annexes/at.json annexes/be.json annexes/cz.json annexes/de.json annexes/fi.json
+  annexes/ie.json annexes/it.json annexes/nl.json annexes/pl.json annexes/pt.json
+
+VCRS is drafted by Steddle and licensed under Creative Commons Attribution 4.0
+International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+Source: https://vcrs.org/schema/0.2.0-beta.2/ and the standard's annexes/, from
+the repository checkablelaw/vcrs at commit bbb33fd. The files are copied
+unchanged; tests hold them byte for byte equal to the standard's own folders.
+
+VCRS is a draft for consultation and is not legal advice. It comes without
+warranty, as section 5 of CC BY 4.0 sets out.

@@ -1,0 +1,1 @@
+{"case":"P\\Tests\\CanonicalTest::__pest_evaluable_it_gives_the_canonical_form_of_RFC_8785__Appendix_E ","call":"canonical.json","in":{"value":{"time":"2019-01-28T07:45:10Z","big":"055","val":3.5}},"out":"{\"big\":\"055\",\"time\":\"2019-01-28T07:45:10Z\",\"val\":3.5}"}

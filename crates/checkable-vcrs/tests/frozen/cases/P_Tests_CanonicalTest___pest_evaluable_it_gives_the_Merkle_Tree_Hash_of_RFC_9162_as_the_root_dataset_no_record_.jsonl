@@ -1,0 +1,1 @@
+{"case":"P\\Tests\\CanonicalTest::__pest_evaluable_it_gives_the_Merkle_Tree_Hash_of_RFC_9162_as_the_root dataset \"no record\"","call":"canonical.root","in":{"fingerprints":{}},"out":"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}

@@ -1,0 +1,156 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vlrs.org/schema/0.1.0-beta.1/reference.schema.json",
+    "title": "VLRS reference with its resolution",
+    "description": "A link from a source unit to a target unit, who states it, and its resolution at a moment (core 0.1.0-beta.1, section 6).",
+    "type": "object",
+    "required": ["target", "asserted"],
+    "additionalProperties": false,
+    "allOf": [
+        {
+            "if": {"required": ["resolution"], "properties": {"resolution": {"required": ["because"], "properties": {"because": {"const": "source_outside_units"}}}}},
+            "then": {"properties": {"source": false}},
+            "else": {"required": ["source"]}
+        },
+        {
+            "if": {"required": ["words_check"], "properties": {"words_check": {"properties": {"cites_target": {"const": false}}}}},
+            "then": {"properties": {"resolution": false}}
+        }
+    ],
+    "properties": {
+        "source": {"description": "A citation of the unit that makes the reference.", "$ref": "citation.schema.json"},
+        "reference_span": {"description": "The span of the reference itself inside the source document, where the register marks it.", "$ref": "citation.schema.json#/$defs/span"},
+        "target": {
+            "type": "object",
+            "required": ["register", "regulation", "unit"],
+            "additionalProperties": false,
+            "properties": {
+                "register": {"type": "string", "minLength": 1},
+                "regulation": {"type": "string", "minLength": 1},
+                "unit": {"$ref": "citation.schema.json#/$defs/unit"},
+                "paragraph": {"type": "string", "minLength": 1},
+                "identifier": {"description": "The register's own identifier for the target, as the reference carries it.", "type": "string", "minLength": 1}
+            }
+        },
+        "kind": {"description": "The register's own word for the link, where it states one.", "type": "string", "minLength": 1},
+        "asserted": {"description": "Who states the link (6.2).", "enum": ["register", "program", "reader"]},
+        "link_in_force": {"description": "The in-force window the register states for the link itself.", "$ref": "citation.schema.json#/$defs/window"},
+        "link_shown": {"description": "The shown window the register states for the link itself.", "$ref": "citation.schema.json#/$defs/window"},
+        "words_check": {
+            "description": "A person's check that the source's words cite the target (6.2). Where they do not, the reference has no resolution.",
+            "type": "object",
+            "required": ["cites_target", "basis", "by", "on"],
+            "additionalProperties": false,
+            "properties": {
+                "cites_target": {"type": "boolean"},
+                "basis": {"const": "reading"},
+                "by": {"type": "string", "minLength": 1},
+                "on": {"$ref": "citation.schema.json#/$defs/date"},
+                "note": {"type": "string", "minLength": 1}
+            }
+        },
+        "tag_check": {
+            "description": "A program's check that the number of the target's unit is a token of the words the tag encloses, by the rule of 6.2. Never removes the resolution.",
+            "type": "object",
+            "required": ["number_in_words", "basis", "on"],
+            "additionalProperties": false,
+            "properties": {
+                "number_in_words": {"type": "boolean"},
+                "basis": {"const": "mechanical"},
+                "on": {"$ref": "citation.schema.json#/$defs/date"}
+            }
+        },
+        "resolution": {"$ref": "#/$defs/resolution"}
+    },
+    "$defs": {
+        "coverage": {
+            "description": "Coverage of the target regulation (6.4).",
+            "type": "object",
+            "required": ["from", "held", "named"],
+            "additionalProperties": false,
+            "properties": {
+                "from": {"$ref": "citation.schema.json#/$defs/date"},
+                "held": {"type": "integer", "minimum": 0},
+                "named": {"type": "integer", "minimum": 0}
+            }
+        },
+        "resolution": {
+            "type": "object",
+            "required": ["result", "as_of", "as_known_on", "printed", "basis"],
+            "additionalProperties": false,
+            "properties": {
+                "result": {"enum": ["resolved", "undetermined", "dangling", "resolved_at_other_date"]},
+                "case": {"description": "For resolved_at_other_date only (6.5).", "enum": ["ended_after_source", "ended_on_source_date", "ended_before_source", "printed_after_source", "ended_before_coverage"]},
+                "because": {"description": "For undetermined only (6.5).", "enum": ["target_regulation_unknown", "target_not_in_register", "target_regulation_unread", "unit_ambiguous", "source_outside_units", "renditions_unread", "date_before_coverage", "source_before_coverage"]},
+                "as_of": {"description": "D.", "$ref": "citation.schema.json#/$defs/date"},
+                "as_known_on": {"description": "K.", "$ref": "citation.schema.json#/$defs/date"},
+                "source_in_force_from": {"description": "S (6.3).", "$ref": "citation.schema.json#/$defs/date"},
+                "coverage": {"$ref": "#/$defs/coverage"},
+                "printed": {"description": "P: the in-force windows of the held renditions, shown on K, that print the target, merged where they touch (6.3).", "type": "array", "items": {"$ref": "citation.schema.json#/$defs/window"}},
+                "held": {"description": "The window the reference held (6.5).", "$ref": "citation.schema.json#/$defs/window"},
+                "target_text_in_force_from": {"description": "The in-force day the register states for the target's text in the earliest held rendition that prints it. Reported, never used to build P (6.5).", "$ref": "citation.schema.json#/$defs/date"},
+                "target_citation": {"$ref": "citation.schema.json"},
+                "target_last_rendition": {"type": "string", "minLength": 1},
+                "target_ended_on": {"description": "The day after the last window in which the target was printed, or the day a marker gives (6.5).", "$ref": "citation.schema.json#/$defs/date"},
+                "target_marker_rendition": {"description": "The earliest held rendition that carries a marker that the target ended (6.5).", "type": "string", "minLength": 1},
+                "broken_by": {
+                    "description": "The act that ended the target (6.6).",
+                    "type": "object",
+                    "required": ["acts", "basis"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "acts": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                        "basis": {"enum": ["stated", "inferred"]}
+                    }
+                },
+                "caveats": {"$ref": "citation.schema.json#/$defs/caveats"},
+                "basis": {"$ref": "citation.schema.json#/$defs/basis"}
+            },
+            "allOf": [
+                {
+                    "if": {"required": ["because"], "properties": {"because": {"enum": ["target_regulation_unknown", "target_not_in_register", "target_regulation_unread"]}}},
+                    "else": {"required": ["coverage"]}
+                },
+                {
+                    "if": {"properties": {"result": {"const": "resolved"}}},
+                    "then": {"required": ["target_citation"], "properties": {"case": false, "because": false, "broken_by": false}}
+                },
+                {
+                    "if": {"properties": {"result": {"const": "undetermined"}}},
+                    "then": {"required": ["because"], "properties": {"case": false, "target_citation": false}}
+                },
+                {
+                    "if": {"required": ["because"], "properties": {"because": {"const": "source_before_coverage"}}},
+                    "then": {"required": ["source_in_force_from"]}
+                },
+                {
+                    "if": {"properties": {"result": {"const": "dangling"}}},
+                    "then": {"properties": {"printed": {"maxItems": 0}, "case": false, "because": false, "target_citation": false, "held": false, "target_marker_rendition": false}}
+                },
+                {
+                    "if": {"properties": {"result": {"const": "resolved_at_other_date"}}},
+                    "then": {"required": ["case"], "properties": {"because": false, "target_citation": false}}
+                },
+                {
+                    "if": {"properties": {"case": {"enum": ["ended_after_source", "ended_on_source_date", "ended_before_source", "printed_after_source"]}}, "required": ["case"]},
+                    "then": {"required": ["source_in_force_from", "target_last_rendition"], "properties": {"printed": {"minItems": 1}, "target_marker_rendition": false}}
+                },
+                {
+                    "if": {"properties": {"case": {"const": "ended_before_coverage"}}, "required": ["case"]},
+                    "then": {
+                        "required": ["target_marker_rendition", "target_ended_on"],
+                        "properties": {"printed": {"maxItems": 0}, "held": false, "target_last_rendition": false, "broken_by": {"properties": {"basis": {"const": "stated"}}}}
+                    }
+                },
+                {
+                    "if": {"properties": {"case": {"enum": ["ended_after_source", "ended_on_source_date", "ended_before_source"]}}, "required": ["case"]},
+                    "then": {"required": ["target_ended_on"]}
+                },
+                {
+                    "if": {"properties": {"broken_by": {"properties": {"basis": {"const": "inferred"}}}}, "required": ["broken_by"]},
+                    "then": {"required": ["caveats"], "properties": {"caveats": {"contains": {"properties": {"kind": {"const": "act_inferred"}}}}}}
+                }
+            ]
+        }
+    }
+}

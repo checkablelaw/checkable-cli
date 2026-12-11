@@ -1,0 +1,1 @@
+{"case":"P\\Tests\\CanonicalTest::__pest_evaluable_it_writes_strings_and_sorts_members_as_RFC_8785_does ","call":"canonical.json","in":{"value":{"～":1,"😀":2,"a":"\u0000\u0007\b\t\n\u000b\f\r\u001f\"\\/\u2028é€😀","b":[true,false,null]}},"out":"{\"a\":\"\\u0000\\u0007\\b\\t\\n\\u000b\\f\\r\\u001f\\\"\\\\/\u2028é€😀\",\"b\":[true,false,null],\"😀\":2,\"～\":1}"}

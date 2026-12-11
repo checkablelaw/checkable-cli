@@ -1,0 +1,1 @@
+{"case":"P\\Tests\\RegisterTest::__pest_evaluable_it_refuses_an_annex_the_version_does_not_hold ","call":"annex.load","in":{"code":"xx"},"throws":{"class":"InvalidRegister","message":"The register is not valid:\n/annex: VCRS 0.2.0-beta.2 holds no annex 'xx'.","errors":["/annex: VCRS 0.2.0-beta.2 holds no annex 'xx'."],"why":null}}

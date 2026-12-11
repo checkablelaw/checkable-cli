@@ -1,0 +1,1 @@
+{"case":"P\\Tests\\CanonicalTest::__pest_evaluable_it_writes_a_number_as_RFC_8785_does__from_the_examples_of_its_Appendix_B ('444b1ae4d6e2ef4e', '999999999999999700000')","call":"canonical.json","in":{"value":9.999999999999997e+20},"out":"999999999999999700000"}

@@ -1,0 +1,61 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vlrs.org/schema/0.1.0-beta.1/formalisation.schema.json",
+    "title": "VLRS fields added to formalisation.json",
+    "description": "The fields this standard adds to a project's formalisation.json under the shared standards, draft 0.1 (core 0.1.0-beta.1, section 10.1). Every field is optional for a project that claims no level; the shared standards' own fields pass through unchanged.",
+    "type": "object",
+    "properties": {
+        "as_of": {"$ref": "citation.schema.json#/$defs/date"},
+        "as_known_on": {"description": "The day whose view of the register counts, beside as_of.", "$ref": "citation.schema.json#/$defs/date"},
+        "conformance": {
+            "type": "object",
+            "required": ["standard", "level", "checked_on", "checked_by"],
+            "additionalProperties": false,
+            "properties": {
+                "standard": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?$"},
+                "level": {"enum": [1, 2, 3]},
+                "register": {"type": "string", "minLength": 1},
+                "checked_on": {"$ref": "citation.schema.json#/$defs/date"},
+                "checked_by": {"type": "string", "minLength": 1}
+            }
+        },
+        "sources": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "register": {"type": "string", "minLength": 1},
+                    "manifest": {
+                        "type": "object",
+                        "required": ["regulation", "fingerprint", "retrieved"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "regulation": {"type": "string", "minLength": 1},
+                            "url": {"type": "string", "format": "uri"},
+                            "fingerprint": {"$ref": "citation.schema.json#/$defs/fingerprint"},
+                            "retrieved": {"$ref": "citation.schema.json#/$defs/date"}
+                        }
+                    }
+                }
+            }
+        },
+        "coverage": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["regulation", "from", "held", "named"],
+                "additionalProperties": false,
+                "properties": {
+                    "regulation": {"type": "string", "minLength": 1},
+                    "from": {"$ref": "citation.schema.json#/$defs/date"},
+                    "held": {"type": "integer", "minimum": 0},
+                    "named": {"type": "integer", "minimum": 0}
+                }
+            }
+        },
+        "register_starts": {"$ref": "citation.schema.json#/$defs/date"}
+    },
+    "dependentRequired": {
+        "conformance": ["as_of", "as_known_on"]
+    }
+}

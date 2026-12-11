@@ -1,0 +1,1 @@
+{"case":"P\\Tests\\CanonicalTest::__pest_evaluable_it_orders_the_lines_by_identifier_in_byte_order ","call":"canonical.lines","in":{"fingerprints":{"b":"sha256:b","a":"sha256:a","9":"sha256:9","10":"sha256:10"}},"out":["10 sha256:10","9 sha256:9","a sha256:a","b sha256:b"]}

@@ -1,0 +1,1 @@
+{"case":"P\\Tests\\CanonicalTest::__pest_evaluable_it_writes_a_number_as_RFC_8785_does__from_the_examples_of_its_Appendix_B ('becbf647612f3696', '-0.0000033333333333333333')","call":"canonical.json","in":{"value":-3.3333333333333333e-6},"out":"-0.0000033333333333333333"}

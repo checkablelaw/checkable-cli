@@ -1,0 +1,1 @@
+{"case":"P\\Tests\\CanonicalTest::__pest_evaluable_it_writes_a_number_as_RFC_8785_does__from_the_examples_of_its_Appendix_B ('0000000000000000', '0')","call":"canonical.json","in":{"value":0.0},"out":"0"}

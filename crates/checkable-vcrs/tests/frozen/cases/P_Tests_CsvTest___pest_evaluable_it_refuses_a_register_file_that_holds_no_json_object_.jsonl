@@ -1,0 +1,1 @@
+{"case":"P\\Tests\\CsvTest::__pest_evaluable_it_refuses_a_register_file_that_holds_no_json_object ","call":"register.read","in":{"json":"W10=","csv":null,"has_csv":false},"throws":{"class":"InvalidRegister","message":"The register is not valid:\n/: the file holds no JSON object.","errors":["/: the file holds no JSON object."],"why":null}}

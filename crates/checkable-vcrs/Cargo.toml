@@ -1,0 +1,17 @@
+[package]
+name = "checkable-vcrs"
+description = "Checks a claimant register against VCRS (checkablelaw/vcrs): grades, coverage, the snapshot root, the manifest, inclusion proofs and the conformance statement"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+checkable-schema = { path = "../checkable-schema" }
+checkable-seal = { path = "../checkable-seal" }
+
+[lints]
+workspace = true

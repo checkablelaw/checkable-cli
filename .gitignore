@@ -1,0 +1,31 @@
+# OS and editors
+.DS_Store
+Thumbs.db
+/.idea/
+/.vscode/
+/.zed/
+*.swp
+
+# Build output
+/target/
+**/*.rs.bk
+
+# Env and auth
+.env
+.env.*
+
+# Agents
+/.agents/
+/.ai/
+/.amp/
+/.claude/
+/.codex/
+/.cursor/
+/.gemini/
+/.junie/
+/.windsurf/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+/boost.json
+/.mcp.json

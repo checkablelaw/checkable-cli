@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUSTFLAGS: -D warnings
+  RUSTDOCFLAGS: -D warnings
+  # The standards the tests read from the folders beside this repository, at their first public commits.
+  SEAL_REF: e1378444d64253f875158cdf3b9c93f5728787df
+  VLRS_REF: 2bea86ffeee2936bf50f9e335815eceb3f75dccc
+  VCRS_REF: bbb33fdd4c5b5aefa4885b8b58ceb28c789b1eba
+
+jobs:
+  test:
+    name: Stable / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the standards beside this repository
+        run: &standards |
+          while read -r name ref; do
+            git init --quiet "../$name"
+            git -C "../$name" fetch --quiet --depth 1 "https://github.com/checkablelaw/$name.git" "$ref"
+            git -C "../$name" checkout --quiet FETCH_HEAD
+          done <<EOF
+          seal $SEAL_REF
+          vlrs $VLRS_REF
+          vcrs $VCRS_REF
+          EOF
+      - name: Give the standard's checker its Python environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/vlrs-venv"
+          "$RUNNER_TEMP/vlrs-venv/bin/pip" install --quiet 'jsonschema>=4.23'
+          echo "VLRS_VENV=$RUNNER_TEMP/vlrs-venv" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --all-targets --no-default-features -- -D warnings
+      - run: cargo test --locked --all-targets
+      - run: cargo test --locked --doc
+      - run: cargo doc --locked --no-deps
+
+  msrv:
+    name: MSRV / 1.88
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the standards beside this repository
+        run: *standards
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.88"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked --all-targets
+      - run: cargo test --locked --doc
+
+  audit:
+    name: Security audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-audit --locked
+      - run: cargo audit

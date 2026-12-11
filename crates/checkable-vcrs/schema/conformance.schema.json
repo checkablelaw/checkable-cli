@@ -1,0 +1,432 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vcrs.org/schema/0.2.0-beta.2/conformance.schema.json",
+    "title": "VCRS conformance statement",
+    "description": "The one-page statement a representative publishes when it claims a level (VCRS 0.2.0-beta.2, section 11.2). No personal data.",
+    "type": "object",
+    "required": [
+        "vcrs",
+        "annex",
+        "level",
+        "draft",
+        "representative",
+        "action",
+        "operator",
+        "reference_date",
+        "denominator",
+        "counts",
+        "coverage",
+        "membership_not_established",
+        "snapshot",
+        "auditor",
+        "issued_on"
+    ],
+    "additionalProperties": false,
+    "properties": {
+        "vcrs": {
+            "const": "0.2.0-beta.2"
+        },
+        "annex": {
+            "type": "string",
+            "pattern": "^[a-z]{2}$"
+        },
+        "level": {
+            "enum": [
+                "registered",
+                "identified",
+                "verified"
+            ]
+        },
+        "draft": {
+            "description": "True until the auditor has reported and the auditor's part is filled in (section 11.2).",
+            "type": "boolean"
+        },
+        "representative": {
+            "type": "string",
+            "minLength": 1
+        },
+        "action": {
+            "type": "object",
+            "required": [
+                "title",
+                "defendants",
+                "directive"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "title": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "defendants": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "minItems": 1
+                },
+                "court_reference": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "directive": {
+                    "description": "Whether the action is brought under the forum's transposition of Directive (EU) 2020/1828 (section 4.6).",
+                    "type": "boolean"
+                }
+            }
+        },
+        "operator": {
+            "type": "string",
+            "minLength": 1
+        },
+        "reference_date": {
+            "$ref": "#/$defs/date"
+        },
+        "denominator": {
+            "type": "object",
+            "required": [
+                "low",
+                "high",
+                "source",
+                "as_of"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "low": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "high": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "source": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "as_of": {
+                    "$ref": "#/$defs/date"
+                }
+            }
+        },
+        "claims": {
+            "description": "The size of the represented claims, where damages are claimed (section 6.5): a range in whole units of the currency, with its method.",
+            "type": "object",
+            "required": [
+                "low",
+                "high",
+                "currency",
+                "method"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "low": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "high": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                },
+                "method": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "counts": {
+            "description": "Active records per grade, and records not active, at the reference date.",
+            "type": "object",
+            "required": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "inactive"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "A": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "B": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "C": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "D": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "inactive": {
+                    "type": "integer",
+                    "minimum": 0
+                }
+            }
+        },
+        "coverage": {
+            "description": "Active records at or above each grade, as a percentage of each end of the denominator.",
+            "type": "object",
+            "required": [
+                "A",
+                "B",
+                "C"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "A": {
+                    "$ref": "#/$defs/share"
+                },
+                "B": {
+                    "$ref": "#/$defs/share"
+                },
+                "C": {
+                    "$ref": "#/$defs/share"
+                }
+            }
+        },
+        "membership_not_established": {
+            "description": "Active records at grade C whose evidence does not establish that the person is in the class (section 4.3, reason class_not_established). They count at C or better.",
+            "type": "integer",
+            "minimum": 0
+        },
+        "subgroups": {
+            "description": "Per subgroup the export sizes, its denominator and the coverage of active records at or above each grade (section 6.4).",
+            "type": "object",
+            "additionalProperties": {
+                "$ref": "#/$defs/group"
+            }
+        },
+        "parts": {
+            "description": "Per part of a split claim, its denominator and the coverage of active records at or above each grade; a record in both parts counts in each (section 4.6).",
+            "type": "object",
+            "additionalProperties": {
+                "$ref": "#/$defs/group"
+            }
+        },
+        "snapshot": {
+            "type": "object",
+            "required": [
+                "root",
+                "manifest",
+                "records",
+                "anchor"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "root": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "manifest": {
+                    "description": "The fingerprint of the manifest that commits to the root and to the export's context, which is what the anchor fixes in time (section 5.4).",
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "records": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "anchor": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "required": [
+                        "method",
+                        "reference",
+                        "on"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                        "method": {
+                            "enum": [
+                                "notary",
+                                "qualified_timestamp",
+                                "opentimestamps"
+                            ]
+                        },
+                        "reference": {
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "on": {
+                            "$ref": "#/$defs/date"
+                        }
+                    }
+                }
+            }
+        },
+        "auditor": {
+            "description": "Who checked the register under section 8, or null in a draft no auditor has reported on.",
+            "type": [
+                "object",
+                "null"
+            ],
+            "required": [
+                "firm",
+                "standard",
+                "engagement",
+                "report_date",
+                "check"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "firm": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "standard": {
+                    "description": "The professional standard the report was made under, e.g. ISRS 4400 or Standaard 4400N for agreed-upon procedures, ISAE 3000 for assurance.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "engagement": {
+                    "description": "What the report gives (section 8): agreed-upon procedures report the procedures and what they found, and give no assurance; an assurance engagement ends in the auditor's conclusion.",
+                    "enum": [
+                        "agreed_upon_procedures",
+                        "assurance"
+                    ]
+                },
+                "report_date": {
+                    "$ref": "#/$defs/date"
+                },
+                "check": {
+                    "enum": [
+                        "sample_tracing",
+                        "full_recomputation",
+                        "reproduction_test"
+                    ]
+                }
+            }
+        },
+        "issued_on": {
+            "$ref": "#/$defs/date"
+        }
+    },
+    "allOf": [
+        {
+            "if": {
+                "properties": {
+                    "draft": {
+                        "const": true
+                    }
+                }
+            },
+            "then": {
+                "properties": {
+                    "auditor": {
+                        "type": "null"
+                    }
+                }
+            },
+            "else": {
+                "properties": {
+                    "auditor": {
+                        "type": "object"
+                    }
+                }
+            }
+        }
+    ],
+    "$defs": {
+        "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "share": {
+            "type": "object",
+            "required": [
+                "records",
+                "low",
+                "high"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "records": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "low": {
+                    "description": "records as a percentage of the denominator's high end.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "high": {
+                    "description": "records as a percentage of the denominator's low end.",
+                    "type": "number",
+                    "minimum": 0
+                }
+            }
+        },
+        "size": {
+            "type": "object",
+            "required": [
+                "low",
+                "high",
+                "source",
+                "as_of"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "low": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "high": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "source": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "as_of": {
+                    "$ref": "#/$defs/date"
+                }
+            }
+        },
+        "group": {
+            "type": "object",
+            "required": [
+                "denominator",
+                "coverage"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "denominator": {
+                    "$ref": "#/$defs/size"
+                },
+                "coverage": {
+                    "type": "object",
+                    "required": [
+                        "A",
+                        "B",
+                        "C"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                        "A": {
+                            "$ref": "#/$defs/share"
+                        },
+                        "B": {
+                            "$ref": "#/$defs/share"
+                        },
+                        "C": {
+                            "$ref": "#/$defs/share"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

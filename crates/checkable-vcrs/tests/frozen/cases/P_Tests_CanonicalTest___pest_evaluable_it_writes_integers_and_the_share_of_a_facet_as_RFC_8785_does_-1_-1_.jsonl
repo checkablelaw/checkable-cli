@@ -1,0 +1,1 @@
+{"case":"P\\Tests\\CanonicalTest::__pest_evaluable_it_writes_integers_and_the_share_of_a_facet_as_RFC_8785_does (-1, '-1')","call":"canonical.json","in":{"value":-1},"out":"-1"}

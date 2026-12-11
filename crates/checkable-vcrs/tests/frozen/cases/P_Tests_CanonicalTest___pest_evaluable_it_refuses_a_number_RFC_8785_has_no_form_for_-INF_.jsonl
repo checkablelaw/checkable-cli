@@ -1,0 +1,1 @@
+{"case":"P\\Tests\\CanonicalTest::__pest_evaluable_it_refuses_a_number_RFC_8785_has_no_form_for (-INF)","call":"canonical.json","in":{"value":{"$nonfinite":"-INF"}},"throws":{"class":"Refused","message":"RFC 8785 has no form for NaN or an infinity.","errors":null,"why":"not_finite"}}
