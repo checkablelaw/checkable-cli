@@ -1,7 +1,7 @@
 use crate::Args;
 use crate::cache::Cache;
 use crate::output::{Outcome, Usage};
-use checkable_seal::{Value, parse};
+use checkable_seal::{Refused, Value, Why, parse};
 use checkable_vlrs::{
     DRAFT, EMBEDDED_SCHEMAS, RELEASED, Report, Schemas, Vectors, check_standard, flat, folder_rules, version_in_core,
 };
@@ -143,7 +143,7 @@ fn lines(
     for (i, line) in text.lines().enumerate().filter(|(_, l)| !l.trim().is_empty()) {
         read += 1;
         let label = format!("{name} line {}", i + 1);
-        let mut row = match parse(line.as_bytes()) {
+        let mut row = match read_row(line.as_bytes()) {
             Ok(row) => row,
             Err(refused) => {
                 report.report(label, vec![format!("is not JSON: {}", refused.why)]);
@@ -440,7 +440,31 @@ fn sorted(dir: &Path) -> Result<Vec<PathBuf>, Usage> {
 
 fn read_json(path: &Path) -> Result<Value, Usage> {
     let bytes = std::fs::read(path).map_err(|e| Usage(format!("{}: {e}", path.display())))?;
-    parse(&bytes).map_err(|r| Usage(format!("{} is not JSON: {r}", path.display())))
+    read_row(&bytes).map_err(|r| Usage(format!("{} is not JSON: {r}", path.display())))
+}
+
+/// A run's file as the standard's checker reads it: I-JSON, as Seal reads it, and no number past the largest double,
+/// which Python reads as infinite and refuses as `not_finite`. Seal keeps a number's text and refuses such a number
+/// only when it writes it canonically.
+fn read_row(bytes: &[u8]) -> Result<Value, Refused> {
+    fn finite(v: &Value) -> bool {
+        match v {
+            Value::Number(_) => v.as_f64().is_some_and(f64::is_finite),
+            Value::Array(items) => items.iter().all(finite),
+            Value::Object(members) => members.iter().all(|(_, m)| finite(m)),
+            _ => true,
+        }
+    }
+    let value = parse(bytes)?;
+    if finite(&value) {
+        Ok(value)
+    } else {
+        Err(Refused {
+            why: Why::NotFinite,
+            message: "A number is past the largest double.".into(),
+            pointer: None,
+        })
+    }
 }
 
 fn default_cache() -> PathBuf {

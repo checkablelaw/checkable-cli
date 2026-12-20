@@ -15,6 +15,9 @@
 - `check --supports` names VLRS 0.1.0-beta.1 as released and 0.1.0-beta.2 as the current draft.
 - A single fault row, reference or `.jsonl` of rows that names 0.1.0-beta.2, or no version, also gets a line per row for the rules of 10.5.
 
+**Fixed**
+- In a run's folder, a row or `formalisation.json` with a number past the largest double, such as `1e400`, is not JSON (`not_finite`), as the standard's checker reads it. `check law` used to pass such a row.
+
 ## [0.1.0] - 2026-12-11
 
 **Added**

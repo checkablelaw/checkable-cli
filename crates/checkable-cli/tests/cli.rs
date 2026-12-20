@@ -97,6 +97,23 @@ fn a_run_folder_reports_a_bad_row_and_an_unreadable_file_and_goes_on() {
 }
 
 #[test]
+fn a_row_with_a_number_past_the_largest_double_is_not_json() {
+    for number in ["1e400", "-1e400", "1".repeat(400).as_str()] {
+        let row = ROW.replace(r#""id":"x""#, &format!(r#""id":"x","x_big":{number}"#));
+        let row = checkable_seal::parse(row.as_bytes()).unwrap();
+        let dir = example_run_with("not-finite", &[("results/faults.jsonl", &[row])]);
+        let out = check(&["law", dir.to_str().unwrap()]);
+        assert_eq!(out.status.code(), Some(1), "{number}");
+        assert!(
+            stdout(&out).contains("FAIL results/faults.jsonl line 1\n    is not JSON: not_finite\n"),
+            "{number}: {}",
+            stdout(&out)
+        );
+        same_as_checker_run(Some(&dir));
+    }
+}
+
+#[test]
 fn a_run_with_no_faults_passes_its_faults_file() {
     let dir = scratch_dir("clean-run");
     std::fs::write(dir.join("formalisation.json"), "{}").unwrap();
