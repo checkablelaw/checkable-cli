@@ -43,7 +43,7 @@ check --supports                  which version of each standard this tool imple
 
 Two checkers check VLRS, and two check VCRS, and either one is enough. Neither needs the other, and neither needs Steddle. They were written apart. If they disagree, open an issue: a disagreement is a bug in one of them or a gap in the text.
 
-**VLRS.** The other checker is the standard's own, `checker/run` in [checkablelaw/vlrs](https://github.com/checkablelaw/vlrs). It needs Python 3 and one package, jsonschema, which it installs into a local environment on its first run. `check law <run folder>` prints what `checker/run <run folder>` prints, line for line, with the same exit codes. `check law ../vlrs` prints what `checker/run` prints for the standard, after one line of its own that names the folder it checked. `cargo test` compares the two on `runs/nl` when `VLRS_VENV` names a Python environment that has jsonschema, and prints 'SKIPPED' with the reason when it can't.
+**VLRS.** The other checker is the standard's own, `checker/run` in [checkablelaw/vlrs](https://github.com/checkablelaw/vlrs). It needs Python 3 and one package, jsonschema, which it installs into a local environment on its first run. `check law <run folder>` prints what `checker/run <run folder>` prints, line for line, with the same exit codes. `check law ../vlrs` prints what `checker/run` prints for the standard, after one line of its own that names the folder it checked. One exception: where a file fails a schema, both fail the same line, but `check` words the problems under it its own way. When `VLRS_VENV` names a Python environment that has jsonschema, `cargo test` compares the two outputs byte for byte, with their exit codes. It covers every folder `checker/run` reads: the standard itself, `runs/ca`, `runs/ca-on`, `runs/nl` and `examples/level-1` to `level-3`. It also covers the 40 vectors of `vectors/rows/`, each as the rows of a run, and 12 runs of references seeded to break one rule of 10.5 each, at least one for every rule. Without `VLRS_VENV`, it prints 'SKIPPED' with the reason.
 
 **VCRS.** The other checker is [VCRS for PHP](https://github.com/checkablelaw/vcrs-php), the PHP validator for VCRS. `check register` takes over the commands of its `bin/vcrs` at `3327f79`, for VCRS 0.2.0-beta.2. `cargo test` runs these checks:
 
@@ -69,6 +69,8 @@ The tests need Seal, VLRS and VCRS beside this repository; [building](docs/build
 ## Versions
 
 Checkable CLI 0.1.0 implements Seal 1.0, VLRS 0.1.0-beta.1 and VCRS 0.2.0-beta.2, and `check --supports` prints them. A standard's version is never Checkable CLI's version. To check against a newer version of a standard without a new binary, pass `--standard <folder>`.
+
+On `main`, and in no release yet, `check law` also implements VLRS 0.1.0-beta.2, the current draft, which is published for comment and not released. `check --supports` names VLRS 0.1.0-beta.1 as released and 0.1.0-beta.2 as the current draft. As VLRS core 9 sets out, a check runs against the version a folder names: its `formalisation.json`'s, else the first a row names. A folder that names 0.1.0-beta.1 is checked against that version's schemas, without the rules of core 10.5, and passes as it did. A folder that names 0.1.0-beta.2, or no version that is released or the current draft, is checked against the draft, with every row against the rules of 10.5. A single file is checked against the version it names in the same way.
 
 ## Changelog
 

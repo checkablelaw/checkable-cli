@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+**Added**
+- `check law` implements VLRS 0.1.0-beta.2, the current draft, published for comment and not released, beside the released 0.1.0-beta.1. It checks a folder against the version the folder names, with that version's schemas (core 9), so a folder made under 0.1.0-beta.1, such as the Dutch run, passes as it did.
+- Under 0.1.0-beta.2, every row of a run's three files is checked against the rules of core 10.5, on a line of its own. Two more lines check the folder as a whole: rule 6, one id per row, and rule 9, one end per target. A reference is read in the columns of a fault row, with its resolution's `basis`, as the standard's own checker reads it.
+- The draft's schemas bring its new fields and caveats: W, `read_by`, `source_coverage_from`, `source_regulation_dated`, `target_regulation_dated`, `reads`, `retroactive_commencement` and `ended_on_coverage_start`. The replay of core 6.5 knows `source_date_unknown`.
+- `check law` on the standard reads `vectors/rows/`: each vector's rows must break exactly the rules it lists.
+- The schema validator implements `maxProperties`, which the draft's vector schema uses.
+- `cargo test` compares `check law` with the standard's `checker/run` byte for byte, with exit codes, on every folder `checker/run` reads, on each vector of `vectors/rows/` as a run's rows, and on references seeded to break each rule of 10.5. CI pins VLRS at the commit the comparison was made against.
+
+**Changed**
+- A file or folder that names no version VLRS has released or drafted is checked against the current draft, 0.1.0-beta.2, as the standard's checker does. Checkable CLI 0.1.0 checked it against 0.1.0-beta.1.
+- `check --supports` names VLRS 0.1.0-beta.1 as released and 0.1.0-beta.2 as the current draft.
+- A single fault row, reference or `.jsonl` of rows that names 0.1.0-beta.2, or no version, also gets a line per row for the rules of 10.5.
+
 ## [0.1.0] - 2026-12-11
 
 **Added**

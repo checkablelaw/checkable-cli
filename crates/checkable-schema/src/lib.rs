@@ -179,7 +179,7 @@ impl Schemas {
                         return Err(bad("'dependentRequired' is not an object of arrays of strings".into()));
                     }
                 }
-                "minProperties" | "minItems" | "maxItems" | "minLength" | "maxLength" => {
+                "minProperties" | "maxProperties" | "minItems" | "maxItems" | "minLength" | "maxLength" => {
                     count(value).ok_or_else(|| bad(format!("'{keyword}' is not a non-negative integer")))?;
                 }
                 "minimum" | "maximum" => {
@@ -364,11 +364,15 @@ impl Schemas {
                     .collect();
                 fails(!missing.is_empty(), format!("lacks {}", missing.join(", ")))
             }
-            "minProperties" => {
-                let n = instance.as_object()?.len();
+            "minProperties" | "maxProperties" => {
+                let (n, limit) = (instance.as_object()?.len(), count(value)?);
                 fails(
-                    n < count(value)?,
-                    format!("has {n} properties, minProperties is {}", count(value)?),
+                    if keyword == "minProperties" {
+                        n < limit
+                    } else {
+                        n > limit
+                    },
+                    format!("has {n} properties, {keyword} is {limit}"),
                 )
             }
             "minItems" | "maxItems" => {
@@ -516,6 +520,26 @@ mod tests {
             error.0.contains("https://x.test/t.schema.json#/properties/a"),
             "{error}"
         );
+    }
+
+    #[test]
+    fn max_properties_counts_every_member_and_allows_the_limit() {
+        let schemas = Schemas::load(&schema(
+            r#"{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://x.test/t.schema.json",
+               "maxProperties":2}"#,
+        ))
+        .unwrap();
+        let errors = |text: &str| {
+            schemas
+                .validate("t.schema.json", &parse(text.as_bytes()).unwrap())
+                .unwrap()
+        };
+        assert!(errors(r#"{"a":1,"b":2}"#).is_empty());
+        assert_eq!(
+            errors(r#"{"a":1,"b":2,"c":3}"#),
+            [": has 3 properties, maxProperties is 2"]
+        );
+        assert!(errors("[1,2,3]").is_empty());
     }
 
     fn load_error(files: &[(&str, &str)]) -> String {

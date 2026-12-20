@@ -55,7 +55,7 @@ This leaves out the `fetch` feature, so the binary has no `--fetch` and no code 
 
 ## Tests
 
-The tests need Seal, VLRS and VCRS checked out beside this repository:
+The tests need Seal, VLRS and VCRS checked out beside this repository, at the commits `.github/workflows/ci.yml` pins:
 
 ```
 checkablelaw/
@@ -65,12 +65,15 @@ checkablelaw/
   vlrs/
 ```
 
+From VLRS they read `core.md`, `schema/`, `releases/0.1.0-beta.1/`, `vectors/nl/` and `vectors/rows/`, the runs `runs/ca/`, `runs/ca-on/` and `runs/nl/`, `examples/level-1/` to `level-3/`, and `checker/` with the publisher's bytes in `checker/cache/`. To compare `check law` with `checker/run`, set `VLRS_VENV` to a Python environment that has jsonschema:
+
 ```
-cargo test
+python3 -m venv /tmp/vlrs-venv && /tmp/vlrs-venv/bin/pip install 'jsonschema>=4.23'
+VLRS_VENV=/tmp/vlrs-venv cargo test
 cargo clippy --all-targets
 ```
 
-The tests run Seal's and VCRS's `vectors/`, hold the built-in schemas and annexes byte for byte equal to the standards' own folders, replay VCRS for PHP's frozen answers, and run `check` itself on each kind of file. CI runs them on stable Rust and on 1.88.
+The tests run Seal's and VCRS's `vectors/`, hold the built-in schemas and annexes byte for byte equal to the standards' own folders, replay VCRS for PHP's frozen answers, compare `check law` with VLRS's `checker/run` on every folder it reads and on seeded rows that break each rule of core 10.5, and run `check` itself on each kind of file. CI runs them on stable Rust and on 1.88.
 
 ## Crates
 

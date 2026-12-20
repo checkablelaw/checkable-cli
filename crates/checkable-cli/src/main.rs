@@ -89,10 +89,11 @@ fn parse(raw: impl Iterator<Item = OsString>) -> Result<Args, Usage> {
 
 fn supports() -> String {
     format!(
-        "check {}\n  seal      Seal {} (fingerprint, canonical JSON, statement)\n  law       VLRS {}\n  register  VCRS {}\n",
+        "check {}\n  seal      Seal {} (fingerprint, canonical JSON, statement)\n  law       VLRS {}, released, and VLRS {}, the current draft\n  register  VCRS {}\n",
         env!("CARGO_PKG_VERSION"),
         checkable_seal::SEAL_VERSION,
-        checkable_vlrs::STANDARD_VERSION,
+        checkable_vlrs::RELEASED.join(", "),
+        checkable_vlrs::DRAFT,
         checkable_vcrs::STANDARD_VERSION,
     )
 }

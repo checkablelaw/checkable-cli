@@ -108,45 +108,345 @@ fn a_run_with_no_faults_passes_its_faults_file() {
     let out = check(&["law", dir.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(0), "{}", stdout(&out));
     assert!(
-        stdout(&out).ends_with("\n1 row(s), 2 check(s), 0 failure(s)\n"),
+        stdout(&out).ends_with("\n1 row(s), 5 check(s), 0 failure(s)\n"),
         "{}",
         stdout(&out)
     );
 }
 
-#[test]
-fn the_dutch_run_gets_from_check_what_it_gets_from_the_standards_own_checker() {
+/// Runs the standard's own checker, `checker/run`, on `folder`, or on the standard itself, and `check law` on the
+/// same folder, and holds the two outputs and exit codes equal: `check` names the folder of a standard on one line
+/// of its own first. `None` where `checker/run` can't run, after saying why on stderr.
+fn same_as_checker_run(folder: Option<&Path>) -> Option<Output> {
+    let (ours, python) = beside_checker_run(folder)?;
+    let standard = sibling("vlrs");
+    let mut printed = stdout(&ours);
+    if folder.is_none() {
+        let first = printed.find('\n').map_or(printed.len(), |at| at + 1);
+        assert!(printed.starts_with("checking a standard's folder, "), "{printed}");
+        printed.replace_range(..first, "");
+    }
+    let shown = folder.unwrap_or(&standard).display();
+    assert_eq!(
+        printed,
+        stdout(&python),
+        "{shown}: {}",
+        String::from_utf8_lossy(&python.stderr)
+    );
+    assert_eq!(ours.status.code(), python.status.code(), "{shown}");
+    Some(ours)
+}
+
+/// `check law` and `checker/run` on `folder`, or on the standard itself: `None` where `checker/run` can't run, after
+/// saying why on stderr.
+fn beside_checker_run(folder: Option<&Path>) -> Option<(Output, Output)> {
     use std::io::Write as _;
     let run = sibling("vlrs/checker/run");
-    let venv = std::env::var_os("VLRS_VENV");
     // Written to stderr directly, since the test harness captures eprintln! of a passing test.
     let skip = |why: &str| {
         let _ = writeln!(std::io::stderr(), "SKIPPED the comparison with checker/run: {why}");
     };
-    let Some(venv) = venv else {
-        return skip("set VLRS_VENV to a Python venv that has jsonschema");
+    let Some(venv) = std::env::var_os("VLRS_VENV") else {
+        skip("set VLRS_VENV to a Python venv that has jsonschema");
+        return None;
     };
     if !run.is_file() {
-        return skip(&format!("{} is absent", run.display()));
+        skip(&format!("{} is absent", run.display()));
+        return None;
     }
     if !Path::new(&venv).join("bin/python").is_file() {
-        return skip(&format!("VLRS_VENV has no bin/python: {}", Path::new(&venv).display()));
+        skip(&format!("VLRS_VENV has no bin/python: {}", Path::new(&venv).display()));
+        return None;
     }
-    let folder = sibling("vlrs/runs/nl");
     let python = Command::new(&run)
-        .arg(&folder)
+        .args(folder)
         .env("VLRS_VENV", &venv)
         .output()
         .expect("checker/run runs");
-    let ours = check(&["law", folder.to_str().unwrap()]);
+    let standard = sibling("vlrs");
+    let ours = check(&["law", folder.unwrap_or(&standard).to_str().unwrap()]);
+    Some((ours, python))
+}
+
+#[test]
+fn every_folder_checker_run_reads_gets_from_check_what_it_gets_from_checker_run() {
+    let folders = [
+        "runs/ca",
+        "runs/ca-on",
+        "runs/nl",
+        "examples/level-1",
+        "examples/level-2",
+        "examples/level-3",
+    ];
+    let Some(standard) = same_as_checker_run(None) else {
+        return;
+    };
+    assert_eq!(standard.status.code(), Some(0), "{}", stdout(&standard));
+    for folder in folders {
+        let ours = same_as_checker_run(Some(&sibling("vlrs").join(folder))).unwrap();
+        assert_eq!(ours.status.code(), Some(0), "{folder}: {}", stdout(&ours));
+    }
+}
+
+/// A copy of the standard's example run at level 3 with each file given holding its rows, one per line.
+fn example_run_with(name: &str, files: &[(&str, &[checkable_seal::Value])]) -> PathBuf {
+    let dir = scratch_dir(name);
+    copy_tree(&sibling("vlrs/examples/level-3"), &dir);
+    for (file, rows) in files {
+        let lines: String = rows.iter().map(|r| checkable_seal::write(r) + "\n").collect();
+        std::fs::write(dir.join(file), lines).unwrap();
+    }
+    dir
+}
+
+/// The rule numbers `check` printed a broken rule under.
+fn broken_rules(out: &str) -> Vec<u32> {
+    let mut found: Vec<u32> = out
+        .lines()
+        .filter_map(|l| l.strip_prefix("    rule ")?.split(':').next()?.parse().ok())
+        .collect();
+    found.sort_unstable();
+    found.dedup();
+    found
+}
+
+#[test]
+fn every_row_vector_breaks_the_same_rules_in_check_and_in_checker_run() {
+    let mut vectors: Vec<PathBuf> = std::fs::read_dir(sibling("vlrs/vectors/rows"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    vectors.sort();
+    assert_eq!(vectors.len(), 40);
+    let mut failing = Vec::new();
+    for path in vectors {
+        let vector = checkable_seal::parse(&std::fs::read(&path).unwrap()).unwrap();
+        let rows = vector.at(&["expected", "rows"]).and_then(|r| r.as_array()).unwrap();
+        let fails: Vec<u32> = vector
+            .at(&["expected", "fails"])
+            .and_then(|f| f.as_array())
+            .unwrap()
+            .iter()
+            .map(|n| n.as_f64().unwrap() as u32)
+            .collect();
+        let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
+        let dir = example_run_with(&format!("rows-{stem}"), &[("results/faults.jsonl", rows)]);
+        let Some(ours) = same_as_checker_run(Some(&dir)) else {
+            return;
+        };
+        let mut wanted = fails.clone();
+        wanted.sort_unstable();
+        assert_eq!(broken_rules(&stdout(&ours)), wanted, "{stem}: {}", stdout(&ours));
+        if !fails.is_empty() {
+            assert_eq!(ours.status.code(), Some(1), "{stem}");
+            failing.extend(fails);
+        }
+    }
+    failing.sort_unstable();
+    failing.dedup();
     assert_eq!(
-        stdout(&ours),
-        stdout(&python),
-        "{}",
-        String::from_utf8_lossy(&python.stderr)
+        failing,
+        (1..=11).collect::<Vec<u32>>(),
+        "a rule with no row that must fail it"
     );
-    assert_eq!(ours.status.code(), python.status.code());
-    assert_eq!(ours.status.code(), Some(0));
+}
+
+#[test]
+fn a_reference_seeded_to_break_each_rule_fails_it_in_check_and_in_checker_run() {
+    use checkable_seal::Value;
+    let reference = |vector: &str, id: &str, edit: &dyn Fn(&mut Value)| {
+        let file = std::fs::read(sibling("vlrs/vectors/nl").join(format!("{vector}.json"))).unwrap();
+        let mut r = checkable_seal::parse(&file)
+            .unwrap()
+            .at(&["expected", "reference"])
+            .unwrap()
+            .clone();
+        r.set("id", Value::str(id));
+        edit(&mut r);
+        r
+    };
+    let at = |r: &mut Value, path: &[&str], name: &str, value: Value| r.at_mut(path).unwrap().set(name, value);
+    let day = Value::str;
+    let json = |text: &str| checkable_seal::parse(text.as_bytes()).unwrap();
+    let resolution: &[&str] = &["resolution"];
+    let seeds: Vec<(u32, &str, Vec<Value>)> = vec![
+        (
+            1,
+            "the source rendition of another work",
+            vec![reference("ended-before-source", "seed-1", &|r| {
+                at(
+                    r,
+                    &["source"],
+                    "rendition",
+                    day("https://www.fedlex.admin.ch/eli/cc/2001/1/20220101/de"),
+                );
+                at(
+                    r,
+                    &["source"],
+                    "publisher_url",
+                    day("https://www.fedlex.admin.ch/eli/cc/2002/7/20220101/de/xml"),
+                );
+            })],
+        ),
+        (
+            2,
+            "an end after S, called before it",
+            vec![reference("ended-before-source", "seed-2", &|r| {
+                at(r, resolution, "target_ended_on", day("2024-06-01"))
+            })],
+        ),
+        (
+            3,
+            "a held window that starts after S",
+            vec![reference("ended-after-source", "seed-3", &|r| {
+                at(r, &["resolution", "held"], "from", day("2014-01-01"))
+            })],
+        ),
+        (
+            4,
+            "words after S, with no retroactive commencement",
+            vec![reference("ended-before-source", "seed-4", &|r| {
+                at(r, resolution, "words_in_source_from", day("2025-01-01"))
+            })],
+        ),
+        (
+            5,
+            "an end on the coverage start, without its caveat",
+            vec![reference("ended-before-coverage", "seed-5", &|r| {
+                at(r, resolution, "target_ended_on", day("2002-03-08"))
+            })],
+        ),
+        (
+            6,
+            "one id twice",
+            vec![
+                reference("ended-before-source", "seed-6", &|_| {}),
+                reference("ended-before-source", "seed-6", &|_| {}),
+            ],
+        ),
+        (
+            7,
+            "a placeholder for a day",
+            vec![reference("ended-before-source", "seed-7", &|r| {
+                at(r, resolution, "target_text_in_force_from", day("1001-01-01"))
+            })],
+        ),
+        (
+            8,
+            "S before the citing act's own day",
+            vec![reference("ended-before-source", "seed-8", &|r| {
+                at(r, resolution, "source_regulation_dated", day("2024-06-01"))
+            })],
+        ),
+        (
+            9,
+            "two ends for one target at one S",
+            vec![
+                reference("ended-before-source", "seed-9a", &|_| {}),
+                reference("ended-before-source", "seed-9b", &|r| {
+                    at(r, resolution, "target_ended_on", day("2023-06-01"))
+                }),
+            ],
+        ),
+        (
+            10,
+            "a manifest read before K",
+            vec![reference("ended-before-source", "seed-10", &|r| {
+                if let Some(Value::Array(caveats)) = r.at_mut(&["resolution", "caveats"]) {
+                    caveats.push(json(
+                        r#"{"kind":"windows_as_stated_now","manifest_read_on":"2026-12-01"}"#,
+                    ));
+                }
+            })],
+        ),
+        (
+            11,
+            "a reader that says no one read",
+            vec![reference("ended-before-source", "seed-11", &|r| {
+                r.set("asserted", day("reader"))
+            })],
+        ),
+        (
+            11,
+            "a resolution by reading that says no one read",
+            vec![reference("ended-before-source", "seed-11b", &|r| {
+                at(r, resolution, "basis", day("reading"))
+            })],
+        ),
+    ];
+    for (i, (rule, what, rows)) in seeds.into_iter().enumerate() {
+        let dir = example_run_with(
+            &format!("seed-{i}"),
+            &[("results/faults.jsonl", &[]), ("results/references.jsonl", &rows)],
+        );
+        let Some(ours) = same_as_checker_run(Some(&dir)) else {
+            return;
+        };
+        let out = stdout(&ours);
+        assert_eq!(ours.status.code(), Some(1), "rule {rule}, {what}: {out}");
+        assert_eq!(broken_rules(&out), [rule], "rule {rule}, {what}: {out}");
+        assert!(
+            !out.contains("against reference.schema.json\n    "),
+            "rule {rule}, {what}: {out}"
+        );
+    }
+}
+
+#[test]
+fn the_dutch_run_named_beta_2_fails_rule_11_for_a_reference_read_by_no_one() {
+    use checkable_seal::Value;
+    let dir = scratch_dir("nl-beta-2");
+    copy_tree(&sibling("vlrs/runs/nl"), &dir);
+    let rewrite = |file: &str, change: &dyn Fn(usize, &mut Value)| {
+        let text = std::fs::read_to_string(dir.join(file)).unwrap();
+        let rows: String = text
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .enumerate()
+            .map(|(i, l)| {
+                let mut row = checkable_seal::parse(l.as_bytes()).unwrap();
+                change(i, &mut row);
+                checkable_seal::write(&row) + "\n"
+            })
+            .collect();
+        std::fs::write(dir.join(file), rows).unwrap();
+    };
+    for file in ["results/faults.jsonl", "controls/seeded.jsonl"] {
+        rewrite(file, &|_, r| r.set("standard", Value::str("0.1.0-beta.2")));
+    }
+    let line_1 = |out: &Output| {
+        stdout(out)
+            .lines()
+            .skip_while(|l| !l.contains("results/references.jsonl line 1 meets"))
+            .take(2)
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    // The whole outputs differ: rows of this run fail the draft's schemas, and check words a schema error its own way.
+    let first = |change: &dyn Fn(&mut Value)| -> Option<String> {
+        rewrite("results/references.jsonl", &|i, r| {
+            if i == 0 {
+                change(r);
+            }
+        });
+        let (ours, python) = beside_checker_run(Some(&dir))?;
+        assert_eq!(line_1(&ours), line_1(&python));
+        Some(line_1(&ours))
+    };
+    let read = |r: &mut Value| r.at_mut(&["resolution"]).unwrap().set("basis", Value::str("reading"));
+    let Some(none): Option<String> = first(&read) else {
+        return;
+    };
+    assert_eq!(
+        none,
+        "FAIL results/references.jsonl line 1 meets the rules of 10.5\n    rule 11: basis reading, asserted register, without read_by"
+    );
+    let by_model: Option<String> = first(&|r| r.set("read_by", checkable_seal::parse(br#"{"kind":"model"}"#).unwrap()));
+    assert!(
+        by_model
+            .unwrap()
+            .starts_with("ok   results/references.jsonl line 1 meets the rules of 10.5")
+    );
 }
 
 #[test]
@@ -180,7 +480,7 @@ fn a_run_fails_each_rows_file_the_checker_does_not_read_in_the_standards_order()
         "FAIL z.jsonl{unread}FAIL results/extra.jsonl{unread}FAIL results-x/a.jsonl{unread}FAIL results/old/b.jsonl{unread}"
     );
     assert!(text.contains(&expected), "{text}");
-    assert!(text.ends_with("\n0 row(s), 5 check(s), 4 failure(s)\n"), "{text}");
+    assert!(text.ends_with("\n0 row(s), 7 check(s), 4 failure(s)\n"), "{text}");
 }
 
 #[test]
@@ -215,7 +515,10 @@ fn a_run_checks_each_file_against_its_own_schema_whatever_its_rows_look_like() {
 fn a_hidden_file_is_passed_over_and_a_broken_vector_fails_alone() {
     let dir = scratch_dir("broken");
     copy_standard(&dir);
-    let shipped = std::fs::read_dir(dir.join("vectors/nl")).unwrap().count();
+    let shipped: usize = std::fs::read_dir(dir.join("vectors"))
+        .unwrap()
+        .map(|group| std::fs::read_dir(group.unwrap().path()).unwrap().count())
+        .sum();
     std::fs::write(dir.join("vectors/nl/._dangling.json"), b"\x00\x05\x16\x07").unwrap();
     std::fs::write(dir.join("vectors/nl/zz-broken.json"), "not json").unwrap();
     let out = check(&["law", "--cache", "/nonexistent", dir.to_str().unwrap()]);
@@ -436,17 +739,22 @@ fn a_file_naming_another_version_passes_its_schema_and_fails_the_version_line() 
         out.contains("ok   ") && out.contains("against fault-row.schema.json"),
         "{out}"
     );
-    assert!(out.contains("names the version checked, 0.1.0-beta.1"), "{out}");
-    assert!(out.contains("names 0.1.0-alpha.1, not 0.1.0-beta.1"), "{out}");
-    let same = check(&["law", scratch("beta-row.json", &row("0.1.0-beta.1")).to_str().unwrap()]);
-    assert_eq!(same.status.code(), Some(0), "{}", stdout(&same));
+    assert!(out.contains("names the version checked, 0.1.0-beta.2"), "{out}");
+    assert!(out.contains("names 0.1.0-alpha.1, not 0.1.0-beta.2"), "{out}");
+    for (named, rules) in [("0.1.0-beta.1", false), ("0.1.0-beta.2", true)] {
+        let same = check(&["law", scratch("beta-row.json", &row(named)).to_str().unwrap()]);
+        let out = stdout(&same);
+        assert_eq!(same.status.code(), Some(0), "{out}");
+        assert!(out.contains(&format!("names the version checked, {named}")), "{out}");
+        assert_eq!(out.contains("meets the rules of 10.5"), rules, "{out}");
+    }
 
     let dir = scratch_dir("version");
     copy_tree(&sibling("vlrs/schema"), &dir.join("schema"));
     let core = std::fs::read_to_string(sibling("vlrs/core.md")).unwrap();
     std::fs::write(
         dir.join("core.md"),
-        core.replacen("VLRS 0.1.0-beta.1,", "VLRS 9.9.9,", 1),
+        core.replacen("VLRS 0.1.0-beta.2,", "VLRS 9.9.9,", 1),
     )
     .unwrap();
     let standard = dir.to_str().unwrap();
@@ -475,7 +783,10 @@ fn supports_names_each_standard_by_its_own_version() {
     let out = stdout(&check(&["--supports"]));
     assert!(out.starts_with("check 0.1.0\n"));
     assert!(out.contains("Seal 1.0"));
-    assert!(out.contains("VLRS 0.1.0-beta.1"));
+    assert!(
+        out.contains("law       VLRS 0.1.0-beta.1, released, and VLRS 0.1.0-beta.2, the current draft\n"),
+        "{out}"
+    );
     assert!(out.contains("register  VCRS 0.2.0-beta.2\n"));
     for asked in ["--supports", "--help"] {
         assert!(!stdout(&check(&[asked])).contains("not built"), "{asked}");
@@ -484,22 +795,54 @@ fn supports_names_each_standard_by_its_own_version() {
 
 #[test]
 fn the_built_in_schemas_equal_the_standard_folder() {
-    let ours = checkable_vlrs::EMBEDDED_SCHEMAS;
-    let mut theirs: Vec<String> = std::fs::read_dir(sibling("vlrs/schema"))
+    let mut versions: Vec<&str> = checkable_vlrs::EMBEDDED_SCHEMAS.iter().map(|(v, _)| *v).collect();
+    versions.sort_unstable();
+    let mut known: Vec<&str> = checkable_vlrs::RELEASED.to_vec();
+    known.push(checkable_vlrs::DRAFT);
+    known.sort_unstable();
+    assert_eq!(
+        versions, known,
+        "check carries the schemas of every version it knows, and no other"
+    );
+    let mut released: Vec<String> = std::fs::read_dir(sibling("vlrs/releases"))
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-        .filter(|n| n.ends_with(".schema.json"))
         .collect();
-    theirs.sort();
-    let mut names: Vec<&str> = ours.iter().map(|(n, _)| *n).collect();
-    names.sort_unstable();
+    released.sort();
     assert_eq!(
-        names, theirs,
-        "checkablelaw/vlrs has other schemas than the built-in ones"
+        released,
+        checkable_vlrs::RELEASED,
+        "checkablelaw/vlrs has released another version"
     );
-    for &(name, bytes) in ours {
-        let theirs = std::fs::read(sibling("vlrs/schema").join(name)).unwrap();
-        assert_eq!(bytes, theirs, "{name} differs from checkablelaw/vlrs; copy it again");
+    let core = std::fs::read_to_string(sibling("vlrs/core.md")).unwrap();
+    assert_eq!(checkable_vlrs::version_in_core(&core), Some(checkable_vlrs::DRAFT));
+    for &(version, ours) in checkable_vlrs::EMBEDDED_SCHEMAS {
+        let folder = if version == checkable_vlrs::DRAFT {
+            sibling("vlrs/schema")
+        } else {
+            sibling("vlrs/releases").join(version).join("schema")
+        };
+        let mut theirs: Vec<String> = std::fs::read_dir(&folder)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n.ends_with(".schema.json"))
+            .collect();
+        theirs.sort();
+        let mut names: Vec<&str> = ours.iter().map(|(n, _)| *n).collect();
+        names.sort_unstable();
+        assert_eq!(
+            names,
+            theirs,
+            "{} has other schemas than the built-in ones",
+            folder.display()
+        );
+        for &(name, bytes) in ours {
+            let theirs = std::fs::read(folder.join(name)).unwrap();
+            assert_eq!(
+                bytes, theirs,
+                "{version} {name} differs from checkablelaw/vlrs; copy it again"
+            );
+        }
     }
 }
 

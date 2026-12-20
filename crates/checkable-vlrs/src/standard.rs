@@ -2,8 +2,9 @@
 //! bytes, every resolution replayed, the fault rows and the controls. It does what `checker/check.py` in
 //! `checkablelaw/vlrs` does, with the same labels, so the two outputs compare line by line.
 
-use crate::STANDARD_VERSION;
+use crate::WITHOUT_RULES;
 use crate::replay::{Replayed, ended_on, replay};
+use crate::rules::{Broken, end_rules, flat, id_rules, rules};
 use crate::tag::{number_in_words, words};
 use checkable_schema::Schemas;
 use checkable_seal::{Fingerprint, Value, parse};
@@ -142,6 +143,19 @@ impl<'a> Vectors<'a> {
         }
     }
 
+    /// Whether the version checked against has the rules of core 10.5: 0.1.0-beta.2 and later (core 9).
+    #[must_use]
+    pub fn has_rules(&self) -> bool {
+        !WITHOUT_RULES.contains(&self.version)
+    }
+
+    /// Reports the rules of 10.5 a row in fault-row columns breaks, on one line, where the version has them.
+    pub fn check_rules(&self, label: &str, row: &Value, report: &mut Report) {
+        if self.has_rules() {
+            report.report(format!("{label} meets the rules of 10.5"), broken(rules(row)));
+        }
+    }
+
     fn other_version(&self, doc: &Value, path: &[&str]) -> Vec<String> {
         match doc.at(path).map(Value::as_str) {
             Some(Some(v)) if v == self.version => vec![],
@@ -165,6 +179,10 @@ impl<'a> Vectors<'a> {
         );
         self.check_version(name, v, &["standard"], report);
         let expected = v.get("expected");
+        if let Some(rows) = expected.and_then(|e| e.get("rows")) {
+            self.rows_vector(name, rows, expected.and_then(|e| e.get("fails")), report);
+            return None;
+        }
         let mut cites: Vec<&Value> = expected.and_then(|e| e.get("citation")).into_iter().collect();
         cites.extend(
             expected
@@ -182,6 +200,7 @@ impl<'a> Vectors<'a> {
             );
             self.ended_on_line(name, reference, report);
             self.tag_check_line(name, reference, publisher, report);
+            self.check_rules(name, &flat(reference), report);
             cites.extend(reference.get("source"));
             cites.extend(reference.at(&["resolution", "target_citation"]));
             if matches!(
@@ -210,6 +229,55 @@ impl<'a> Vectors<'a> {
             problems,
         );
         row
+    }
+
+    /// Checks that a vector of rows breaks exactly the rules of 10.5 it lists in `fails`, over its rows together
+    /// (11.2).
+    fn rows_vector(&self, name: &str, rows: &Value, fails: Option<&Value>, report: &mut Report) {
+        let rows = rows.as_array().unwrap_or_default();
+        let ids: Vec<Option<&Value>> = rows.iter().map(|r| r.get("id")).collect();
+        let mut found: Vec<u8> = rows
+            .iter()
+            .flat_map(rules)
+            .chain(id_rules(&ids))
+            .chain(end_rules(rows))
+            .map(|(n, _)| n)
+            .collect();
+        found.sort_unstable();
+        found.dedup();
+        let listed: Vec<String> = fails
+            .and_then(Value::as_array)
+            .unwrap_or_default()
+            .iter()
+            .map(|n| match n {
+                Value::Number(n) => n.to_string(),
+                other => checkable_seal::write(other),
+            })
+            .collect();
+        let mut wanted: Vec<f64> = fails
+            .and_then(Value::as_array)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(Value::as_f64)
+            .collect();
+        wanted.sort_by(f64::total_cmp);
+        let same = wanted.len() == listed.len()
+            && wanted.len() == found.len()
+            && wanted.iter().zip(&found).all(|(w, f)| *w == f64::from(*f));
+        let label = if listed.is_empty() {
+            format!("{name} breaks no rule of 10.5")
+        } else {
+            format!("{name} breaks rule(s) {} of 10.5", listed.join(", "))
+        };
+        let found: Vec<String> = found.iter().map(u8::to_string).collect();
+        report.report(
+            label,
+            if same {
+                vec![]
+            } else {
+                vec![format!("breaks [{}]", found.join(", "))]
+            },
+        );
     }
 
     /// Checks a document against one of the schemas and nothing else.
@@ -403,6 +471,25 @@ impl<'a> Vectors<'a> {
             }),
             Err(e) => problems.push(e),
         }
+    }
+}
+
+fn broken(rules: Vec<Broken>) -> Vec<String> {
+    rules.into_iter().map(|(n, p)| format!("rule {n}: {p}")).collect()
+}
+
+/// The lines of rules 6 and 9 of 10.5 over a run's folder: `ids` of every row of its three files, `results` the rows
+/// of its results files in fault-row columns.
+pub fn folder_rules(checker: &Vectors, ids: &[Option<&Value>], results: &[Value], report: &mut Report) {
+    if checker.has_rules() {
+        report.report(
+            "every id once in the three files, rule 6 of 10.5",
+            broken(id_rules(ids)),
+        );
+        report.report(
+            "one end for each target in the results, rule 9 of 10.5",
+            broken(end_rules(results)),
+        );
     }
 }
 
@@ -629,8 +716,9 @@ pub fn check_standard(
             checker.errors("fault-row.schema.json", row),
         );
         checker.check_version(&format!("fault row {id}"), row, &["standard"], &mut report);
+        checker.check_rules(&format!("fault row {id}"), row, &mut report);
     }
-    let example = example_formalisation();
+    let example = example_formalisation(version);
     report.report(
         "example formalisation.json against formalisation.schema.json",
         checker.errors("formalisation.schema.json", &example),
@@ -645,12 +733,12 @@ pub fn check_standard(
     report
 }
 
-fn example_formalisation() -> Value {
+fn example_formalisation(version: &str) -> Value {
     let zero = format!("sha256:{}", "0".repeat(64));
     parse(
         format!(
             r#"{{"jurisdiction":"NL","scope":["statutes","regulations"],"as_of":"2026-12-10","as_known_on":"2026-12-10",
-            "conformance":{{"standard":"{STANDARD_VERSION}","level":3,"register":"bwb","checked_on":"2026-12-10","checked_by":"example"}},
+            "conformance":{{"standard":"{version}","level":3,"register":"bwb","checked_on":"2026-12-10","checked_by":"example"}},
             "sources":[{{"url":"https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0001854/manifest.xml","retrieved":"2026-12-10","sha256":"{zero}","register":"bwb",
               "manifest":{{"regulation":"BWBR0001854","fingerprint":"{zero}","retrieved":"2026-12-10"}}}}],
             "coverage":[{{"regulation":"BWBR0001854","from":"2002-04-01","held":126,"named":126}}],"register_starts":"2002-05-01"}}"#
@@ -805,7 +893,9 @@ fn controls(checker: &Vectors, vectors: &[(String, Value)], report: &mut Report)
             changed(m, REFERENCE, |r| {
                 r.set(
                     "words_check",
-                    json(r#"{"cites_target":false,"basis":"reading","by":"example","on":"2026-12-10"}"#),
+                    json(
+                        r#"{"cites_target":false,"basis":"reading","by":"example","read_by":{"kind":"model"},"on":"2026-12-10"}"#,
+                    ),
                 )
             }),
         ),
@@ -814,7 +904,9 @@ fn controls(checker: &Vectors, vectors: &[(String, Value)], report: &mut Report)
             changed(m, REFERENCE, |r| {
                 r.set(
                     "words_check",
-                    json(r#"{"cites_target":true,"basis":"mechanical","by":"example","on":"2026-12-10"}"#),
+                    json(
+                        r#"{"cites_target":true,"basis":"mechanical","by":"example","read_by":{"kind":"model"},"on":"2026-12-10"}"#,
+                    ),
                 )
             }),
         ),
@@ -835,7 +927,9 @@ fn controls(checker: &Vectors, vectors: &[(String, Value)], report: &mut Report)
     words.remove("resolution");
     words.set(
         "words_check",
-        json(r#"{"cites_target":false,"basis":"reading","by":"example","on":"2026-12-10","note":"The words cite another article."}"#),
+        json(
+            r#"{"cites_target":false,"basis":"reading","by":"example","read_by":{"kind":"model"},"on":"2026-12-10","note":"The words cite another article."}"#,
+        ),
     );
     report.report(
         "  accepted: reference whose words do not cite the target, with no resolution",
@@ -920,6 +1014,15 @@ fn controls(checker: &Vectors, vectors: &[(String, Value)], report: &mut Report)
             _ => vec![format!("{got:?}")],
         },
     );
+    let unknown = changed(&no_source, RESOLUTION, |r| {
+        r.set("because", Value::str("source_date_unknown"))
+    });
+    let (label, problems) = wanted(
+        "  replay gives source_date_unknown when the source has no S".into(),
+        unknown.at(RESOLUTION).map(replay),
+        ("undetermined", Some("source_date_unknown")),
+    );
+    report.report(label, problems);
     let early = changed(u, RESOLUTION, |r| r.set("as_of", Value::str("2000-01-01")));
     let (label, problems) = wanted(
         "  replay gives source_before_coverage when S and D are both before C".into(),
@@ -1034,7 +1137,7 @@ fn controls(checker: &Vectors, vectors: &[(String, Value)], report: &mut Report)
         checker.version
     ));
     let alpha = || Value::str("0.1.0-alpha.1");
-    let form = changed(&example_formalisation(), &["conformance"], |c| {
+    let form = changed(&example_formalisation(checker.version), &["conformance"], |c| {
         c.set("standard", alpha())
     });
     let row = report
@@ -1114,7 +1217,7 @@ fn push(list: &mut Value, item: Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::EMBEDDED_SCHEMAS;
+    use crate::{DRAFT, EMBEDDED_SCHEMAS};
 
     struct Served(Vec<u8>);
 
@@ -1173,14 +1276,10 @@ mod tests {
                  "resolution":{{"as_of":"2026-12-10","printed":[{{"from":"2002-01-01"}}],"result":"resolved"}}}}"#,
             document.len()
         ));
-        let schemas = Schemas::load(EMBEDDED_SCHEMAS).unwrap();
+        let draft = EMBEDDED_SCHEMAS.iter().find(|(v, _)| *v == DRAFT).unwrap().1;
+        let schemas = Schemas::load(draft).unwrap();
         let mut report = Report::default();
-        Vectors::new(&schemas, STANDARD_VERSION, &[]).check_reference(
-            "r",
-            &reference,
-            &mut Served(document),
-            &mut report,
-        );
+        Vectors::new(&schemas, DRAFT, &[]).check_reference("r", &reference, &mut Served(document), &mut report);
         let replay = report.lines.iter().find(|l| l.label.starts_with("r replay")).unwrap();
         assert_eq!(replay.status, Status::Fail);
         assert_eq!(replay.problems, ["the target has no regulation"]);

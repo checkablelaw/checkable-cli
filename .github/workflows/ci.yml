@@ -15,9 +15,10 @@ concurrency:
 env:
   RUSTFLAGS: -D warnings
   RUSTDOCFLAGS: -D warnings
-  # The standards the tests read from the folders beside this repository, at their first public commits.
+  # The standards the tests read from the folders beside this repository: Seal and VCRS at their first public commits,
+  # VLRS at the commit check law was last compared with its checker/run on.
   SEAL_REF: e1378444d64253f875158cdf3b9c93f5728787df
-  VLRS_REF: 2bea86ffeee2936bf50f9e335815eceb3f75dccc
+  VLRS_REF: 8bdc2ca67395da5d8671ddfe921a873255e303de
   VCRS_REF: bbb33fdd4c5b5aefa4885b8b58ceb28c789b1eba
 
 jobs:

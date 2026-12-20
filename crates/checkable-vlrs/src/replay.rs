@@ -12,6 +12,7 @@ const NOT_FROM_DATES: &[&str] = &[
     "target_regulation_unread",
     "unit_ambiguous",
     "source_outside_units",
+    "source_date_unknown",
     "renditions_unread",
 ];
 
@@ -32,7 +33,7 @@ pub fn replay(resolution: &Value) -> Result<Replayed, String> {
         return Ok(("resolved", None));
     }
     if let Some(because) = resolution.get("because").and_then(Value::as_str) {
-        let decides = because != "source_outside_units" || !printed.is_empty();
+        let decides = !matches!(because, "source_outside_units" | "source_date_unknown") || !printed.is_empty();
         if let Some(&because) = NOT_FROM_DATES.iter().find(|&&b| b == because).filter(|_| decides) {
             return Ok(("undetermined", Some(because)));
         }

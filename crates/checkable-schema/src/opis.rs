@@ -68,6 +68,7 @@ impl Schemas {
             Value::Array(_) => &["minItems", "maxItems", "uniqueItems", "contains", "items"],
             Value::Object(_) => &[
                 "minProperties",
+                "maxProperties",
                 "required",
                 "dependentRequired",
                 "properties",
@@ -176,14 +177,16 @@ impl Schemas {
                     return self.each(children, value, base, path, leaves);
                 }
             },
-            "minProperties" => {
+            "minProperties" | "maxProperties" => {
                 let (Some(members), Some(limit)) = (instance.as_object(), count(value)) else {
                     return Ok(false);
                 };
-                if members.len() >= limit {
-                    return Ok(false);
+                let n = members.len();
+                match keyword {
+                    "minProperties" if n < limit => format!("Object must have at least {limit} properties, {n} found"),
+                    "maxProperties" if n > limit => format!("Object must have at most {limit} properties, {n} found"),
+                    _ => return Ok(false),
                 }
-                format!("Object must have at least {limit} properties, {} found", members.len())
             }
             "required" => {
                 let missing: Vec<&str> = strings(value)

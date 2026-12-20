@@ -1,22 +1,25 @@
 Checkable CLI
 Copyright 2026 The Checkable Law contributors
 
-checkable-vlrs, and the check binary built with it, carry five JSON Schemas of the
-Verified Legal Reference Standard (VLRS), version 0.1.0-beta.1, in
-crates/checkable-vlrs/schema/:
+checkable-vlrs, and the check binary built with it, carry the five JSON Schemas of
+two versions of the Verified Legal Reference Standard (VLRS): version
+0.1.0-beta.1, released, and version 0.1.0-beta.2, the current draft, in
+crates/checkable-vlrs/schema/<version>/:
 
-  schema/citation.schema.json
-  schema/fault-row.schema.json
-  schema/formalisation.schema.json
-  schema/reference.schema.json
-  schema/vector.schema.json
+  schema/<version>/citation.schema.json
+  schema/<version>/fault-row.schema.json
+  schema/<version>/formalisation.schema.json
+  schema/<version>/reference.schema.json
+  schema/<version>/vector.schema.json
 
 VLRS is drafted by Steddle and licensed under Creative Commons Attribution 4.0
 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
 
-Source: https://vlrs.org/schema/0.1.0-beta.1/, from the repository
-checkablelaw/vlrs at commit 2bea86f. The files are copied unchanged; a test holds
-them byte for byte equal to the standard's own schema folder.
+Source: https://vlrs.org/schema/0.1.0-beta.1/ and
+https://vlrs.org/schema/0.1.0-beta.2/, from the repository checkablelaw/vlrs at
+commit 8bdc2ca: its releases/0.1.0-beta.1/schema/ and its schema/. The files are
+copied unchanged; a test holds them byte for byte equal to the standard's own
+folders.
 
 VLRS is a draft for consultation and is not legal advice. It comes
 without warranty, as section 5 of CC BY 4.0 sets out.

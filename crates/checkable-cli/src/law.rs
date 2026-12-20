@@ -2,7 +2,9 @@ use crate::Args;
 use crate::cache::Cache;
 use crate::output::{Outcome, Usage};
 use checkable_seal::{Value, parse};
-use checkable_vlrs::{EMBEDDED_SCHEMAS, Report, STANDARD_VERSION, Schemas, Vectors, check_standard, version_in_core};
+use checkable_vlrs::{
+    DRAFT, EMBEDDED_SCHEMAS, RELEASED, Report, Schemas, Vectors, check_standard, flat, folder_rules, version_in_core,
+};
 use std::path::{Path, PathBuf};
 
 pub fn run(path: &str, args: &Args) -> Result<Outcome, Usage> {
@@ -20,14 +22,16 @@ pub fn run(path: &str, args: &Args) -> Result<Outcome, Usage> {
         )));
     }
     let bytes = std::fs::read(path).map_err(|e| Usage(format!("{}: {e}", path.display())))?;
-    let (schemas, version) = schemas(args)?;
-    let checker = Vectors::new(&schemas, &version, &[]);
+    let versions = Versions::new(args)?;
     let mut cache = Cache::new(args.cache.clone().unwrap_or_else(default_cache), args.fetch);
     let mut report = Report::default();
     let name = path.display().to_string();
 
     if path.extension().is_some_and(|e| e == "jsonl") {
-        let (_, kind) = lines(&name, &bytes, None, &checker, &mut report);
+        let version = versions.pick(&[bytes.as_slice()]);
+        let schemas = versions.schemas(&version)?;
+        let checker = Vectors::new(&schemas, &version, &[]);
+        let (_, kind) = lines(&name, &bytes, None, &checker, &mut report, None);
         if report.lines.is_empty() {
             report.report(name, vec!["holds no rows".into()]);
         }
@@ -40,6 +44,13 @@ pub fn run(path: &str, args: &Args) -> Result<Outcome, Usage> {
             return Ok(Outcome::checked("a file that is not JSON".into(), report, None));
         }
     };
+    let named = value
+        .get("standard")
+        .or_else(|| value.at(&["conformance", "standard"]))
+        .and_then(Value::as_str);
+    let version = versions.known(named).unwrap_or_else(|| versions.draft.clone());
+    let schemas = versions.schemas(&version)?;
+    let checker = Vectors::new(&schemas, &version, &[]);
     let kind = match kind_of(&value) {
         Some(Kind::Vector) => {
             let checker = Vectors::new(&schemas, &version, &[(name.clone(), value.clone())]);
@@ -50,6 +61,7 @@ pub fn run(path: &str, args: &Args) -> Result<Outcome, Usage> {
         }
         Some(Kind::Reference) => {
             checker.check_reference(&name, &value, &mut cache, &mut report);
+            checker.check_rules(&name, &flat(&value), &mut report);
             "a reference"
         }
         Some(Kind::Citation) => {
@@ -59,6 +71,7 @@ pub fn run(path: &str, args: &Args) -> Result<Outcome, Usage> {
         Some(Kind::FaultRow) => {
             checker.check_schema(&name, "fault-row.schema.json", &value, &mut report);
             checker.check_version(&name, &value, &["standard"], &mut report);
+            checker.check_rules(&name, &value, &mut report);
             "a fault row"
         }
         Some(Kind::Formalisation) => {
@@ -102,15 +115,24 @@ fn kind_of(v: &Value) -> Option<Kind> {
     }
 }
 
+/// What a run's folder gathers from its rows for the rules of 10.5 that span rows: the id of every row of its three
+/// files, and its results files' rows in fault-row columns.
+#[derive(Debug, Default)]
+struct Gathered {
+    ids: Vec<Option<Value>>,
+    results: Vec<Value>,
+}
+
 /// Checks a `.jsonl` of fault rows or references against its schema, row by row: the `schema` given, else the one
-/// each row's members point to. A reference row's `id` is the run's own and not the standard's, so it is set aside
-/// before the check, as the standard's checker does.
+/// each row's members point to, then against the rules of 10.5 where the version has them. A reference row's `id` is
+/// the run's own and not the standard's, so it is set aside before the schema check, as the standard's checker does.
 fn lines(
     name: &str,
     bytes: &[u8],
     schema: Option<&'static str>,
     checker: &Vectors,
     report: &mut Report,
+    mut gathered: Option<&mut Gathered>,
 ) -> (usize, String) {
     let Ok(text) = std::str::from_utf8(bytes) else {
         report.report(name, vec!["is not UTF-8".into()]);
@@ -139,12 +161,32 @@ fn lines(
                 continue;
             }
         };
+        let object = matches!(row, Value::Object(_));
+        let id = row.get("id").cloned();
+        if object && let Some(g) = gathered.as_deref_mut() {
+            g.ids.push(id.clone());
+        }
         if schema == "reference.schema.json" {
             row.remove("id");
         }
         checker.check_schema(&label, schema, &row, report);
         if schema == "fault-row.schema.json" {
             checker.check_version(&label, &row, &["standard"], report);
+        }
+        if object {
+            let mut as_row = if schema == "reference.schema.json" {
+                flat(&row)
+            } else {
+                row
+            };
+            checker.check_rules(&label, &as_row, report);
+            if checker.has_rules()
+                && name.starts_with("results/")
+                && let Some(g) = gathered.as_deref_mut()
+            {
+                as_row.set("id", id.unwrap_or(Value::Null));
+                g.results.push(as_row);
+            }
         }
         kinds.push(schema);
     }
@@ -162,10 +204,18 @@ fn lines(
 /// A run's folder, as the run's own validator reads it: `formalisation.json`, the fault rows, the seeded controls and
 /// the references.
 fn run_folder(dir: &Path, args: &Args) -> Result<Outcome, Usage> {
-    let (schemas, version) = schemas(args)?;
+    let formalisation = read_json(&dir.join("formalisation.json"))?;
+    let versions = Versions::new(args)?;
+    let rows: Vec<Vec<u8>> = RUN_FILES
+        .iter()
+        .filter_map(|(file, _)| std::fs::read(dir.join(file)).ok())
+        .collect();
+    let version = versions
+        .known(formalisation.at(&["conformance", "standard"]).and_then(Value::as_str))
+        .unwrap_or_else(|| versions.pick(&rows.iter().map(Vec::as_slice).collect::<Vec<_>>()));
+    let schemas = versions.schemas(&version)?;
     let checker = Vectors::new(&schemas, &version, &[]);
     let mut report = Report::default();
-    let formalisation = read_json(&dir.join("formalisation.json"))?;
     checker.check_schema(
         "formalisation.json",
         "formalisation.schema.json",
@@ -178,19 +228,19 @@ fn run_folder(dir: &Path, args: &Args) -> Result<Outcome, Usage> {
         &["conformance", "standard"],
         &mut report,
     );
-    let run_files = [
-        ("results/faults.jsonl", "fault-row.schema.json"),
-        ("controls/seeded.jsonl", "fault-row.schema.json"),
-        ("results/references.jsonl", "reference.schema.json"),
-    ];
     let mut rows = 0;
-    for (file, schema) in run_files {
+    let mut gathered = Gathered::default();
+    for (file, schema) in RUN_FILES {
         match std::fs::read(dir.join(file)) {
-            Ok(bytes) => rows += lines(file, &bytes, Some(schema), &checker, &mut report).0,
+            Ok(bytes) => {
+                rows += lines(file, &bytes, Some(schema), &checker, &mut report, Some(&mut gathered)).0;
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => report.report(file, vec!["missing".into()]),
             Err(e) => report.report(file, vec![e.to_string()]),
         }
     }
+    let ids: Vec<Option<&Value>> = gathered.ids.iter().map(Option::as_ref).collect();
+    folder_rules(&checker, &ids, &gathered.results, &mut report);
     let mut found = Vec::new();
     rows_files(dir, "", &mut found);
     found.sort();
@@ -200,7 +250,7 @@ fn run_folder(dir: &Path, args: &Args) -> Result<Outcome, Usage> {
         } else {
             format!("{folder}/{file}")
         };
-        if !run_files.iter().any(|(known, _)| *known == name) {
+        if !RUN_FILES.iter().any(|(known, _)| *known == name) {
             report.report(name, vec!["holds rows the checker does not read".into()]);
         }
     }
@@ -273,17 +323,83 @@ fn standard(dir: &Path, args: &Args) -> Result<Outcome, Usage> {
     ))
 }
 
-/// The schemas to check against and the version they are of: a standard's folder's own, or the ones built in.
-fn schemas(args: &Args) -> Result<(Schemas, String), Usage> {
-    match &args.standard {
-        Some(dir) => Ok((
-            Schemas::load(&folder_schemas(dir)?).map_err(|e| Usage(e.to_string()))?,
-            folder_version(dir)?,
-        )),
-        None => Ok((
-            Schemas::load(EMBEDDED_SCHEMAS).map_err(|e| Usage(e.to_string()))?,
-            STANDARD_VERSION.to_string(),
-        )),
+/// The three files of a run's folder the check reads, in its order, with the schema of each.
+const RUN_FILES: [(&str, &str); 3] = [
+    ("results/faults.jsonl", "fault-row.schema.json"),
+    ("controls/seeded.jsonl", "fault-row.schema.json"),
+    ("results/references.jsonl", "reference.schema.json"),
+];
+
+/// The versions of VLRS a check can run against (core 9): the draft and the released versions, built in or, with
+/// `--standard`, of a standard's folder: its `core.md` names the draft and `releases/` holds one folder per release.
+#[derive(Debug)]
+struct Versions {
+    draft: String,
+    released: Vec<String>,
+    folder: Option<PathBuf>,
+}
+
+impl Versions {
+    fn new(args: &Args) -> Result<Self, Usage> {
+        let Some(dir) = &args.standard else {
+            return Ok(Versions {
+                draft: DRAFT.to_string(),
+                released: RELEASED.iter().map(|v| (*v).to_string()).collect(),
+                folder: None,
+            });
+        };
+        let released = match std::fs::read_dir(dir.join("releases")) {
+            Ok(entries) => {
+                let mut names: Vec<String> = entries
+                    .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
+                    .collect();
+                names.sort();
+                names
+            }
+            Err(_) => vec![],
+        };
+        Ok(Versions {
+            draft: folder_version(dir)?,
+            released,
+            folder: Some(dir.clone()),
+        })
+    }
+
+    /// `named` where it is released or the draft; a version that is neither is passed over (core 9).
+    fn known(&self, named: Option<&str>) -> Option<String> {
+        named
+            .filter(|v| *v == self.draft || self.released.iter().any(|r| r == v))
+            .map(str::to_string)
+    }
+
+    /// The first known version a row of `files` names, else the draft (core 9).
+    fn pick(&self, files: &[&[u8]]) -> String {
+        files
+            .iter()
+            .filter_map(|bytes| std::str::from_utf8(bytes).ok())
+            .flat_map(str::lines)
+            .find_map(|line| {
+                let row = parse(line.as_bytes()).ok()?;
+                self.known(row.get("standard").and_then(Value::as_str))
+            })
+            .unwrap_or_else(|| self.draft.clone())
+    }
+
+    /// The schemas of `version`, one of the known ones.
+    fn schemas(&self, version: &str) -> Result<Schemas, Usage> {
+        let loaded = match &self.folder {
+            Some(dir) if version == self.draft => Schemas::load(&folder_schemas(dir)?),
+            Some(dir) => Schemas::load(&folder_schemas(&dir.join("releases").join(version))?),
+            None => {
+                let files = EMBEDDED_SCHEMAS
+                    .iter()
+                    .find(|(v, _)| *v == version)
+                    .map(|(_, files)| *files)
+                    .ok_or_else(|| Usage(format!("check carries no schemas of VLRS {version}")))?;
+                Schemas::load(files)
+            }
+        };
+        loaded.map_err(|e| Usage(e.to_string()))
     }
 }
 
