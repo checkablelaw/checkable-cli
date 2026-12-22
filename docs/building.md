@@ -55,11 +55,11 @@ This leaves out the `fetch` feature, so the binary has no `--fetch` and no code 
 
 ## Tests
 
-The tests need Seal, VLRS and VCRS checked out beside this repository, at the commits `.github/workflows/ci.yml` pins:
+The tests need SEAL, VLRS and VCRS checked out beside this repository, at the commits `.github/workflows/ci.yml` pins:
 
 ```
 checkablelaw/
-  checkable-cli/
+  cli/
   seal/
   vcrs/
   vlrs/
@@ -73,13 +73,13 @@ VLRS_VENV=/tmp/vlrs-venv cargo test
 cargo clippy --all-targets
 ```
 
-The tests run Seal's and VCRS's `vectors/`, hold the built-in schemas and annexes byte for byte equal to the standards' own folders, replay VCRS for PHP's frozen answers, compare `check law` with VLRS's `checker/run` on every folder it reads and on seeded rows that break each rule of core 10.5, and run `check` itself on each kind of file. CI runs them on stable Rust and on 1.88.
+The tests run SEAL's and VCRS's `vectors/`, hold the built-in schemas and annexes byte for byte equal to the standards' own folders, replay VCRS for PHP's frozen answers, compare `check law` with VLRS's `checker/run` on every folder it reads and on seeded rows that break each rule of core 10.5, and run `check` itself on each kind of file. CI runs them on stable Rust and on 1.88.
 
 ## Crates
 
 | Crate | Does | Builds for the browser |
 |---|---|---|
-| `checkable-seal` | Fingerprint, I-JSON reading, canonical JSON (RFC 8785), statement, with Seal's refusal codes | yes, no I/O |
+| `checkable-seal` | Fingerprint, I-JSON reading, canonical JSON (RFC 8785), statement, with SEAL's refusal codes | yes, no I/O |
 | `checkable-schema` | A JSON Schema 2020-12 subset that stops on any keyword it does not implement, for both standards' schemas | yes, no I/O |
 | `checkable-vlrs` | VLRS: the citation check of core 5.4, the replay of core 6.5, fault rows, controls | yes, the bytes come through a `Publisher` |
 | `checkable-vcrs` | VCRS: reading an export and its CSV, grading per annex, findings and coverage, the snapshot root, inclusion proofs, the manifest and the conformance statement | yes, no I/O |

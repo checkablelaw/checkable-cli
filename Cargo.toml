@@ -8,7 +8,7 @@ edition = "2024"
 rust-version = "1.88"
 license = "Apache-2.0"
 homepage = "https://checkablelaw.org"
-repository = "https://github.com/checkablelaw/checkable-cli"
+repository = "https://github.com/checkablelaw/cli"
 publish = false
 
 [workspace.lints.rust]

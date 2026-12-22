@@ -4,7 +4,7 @@ Check that a `check` binary is the one a release published before you run it.
 
 ## What a release publishes
 
-Each release publishes `SHA256SUMS` beside its binaries, with one line per binary. A fingerprint is spelled as in Seal: `sha256:` and 64 lowercase hex digits.
+Each release publishes `SHA256SUMS` beside its binaries, with one line per binary. A fingerprint is spelled as in SEAL: `sha256:` and 64 lowercase hex digits.
 
 ```
 sha256:<64 lowercase hex>  check-0.1.0-aarch64-apple-darwin
