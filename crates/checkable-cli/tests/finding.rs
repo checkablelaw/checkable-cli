@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 
 const EXAMPLE: &str = include_str!("intake/finding-submission.example.json");
-const PRINT: &str = "sha256:824ffd182cd2567b7c66b25a4c7a59214dec5d0a14c0aa0dfbe220e846d49f96";
+const PRINT: &str = "sha256:161bd162c6c80f6438e3b6ef0cfb27493c6fe734e05dfe1738f106587479ffd6";
 const ID: &str = "7b0c1c52-6a0e-4d53-9f0e-2f6f4a1f9c11";
 const OTHER_ID: &str = "11111111-2222-4333-8444-555555555555";
 
@@ -137,19 +137,31 @@ fn the_example_is_valid_offline_with_the_contracts_fingerprint() {
 fn a_submission_the_contract_does_not_allow_is_refused_offline() {
     let run = r#""type": "workflow_run",
       "repository": "examplia/statutes",
-      "repository_id": 100200300,
       "run_id": 4200000001,
       "attempt": 1"#;
-    let again = |repository: &str| {
+    let again = |path: &str, repository: &str| {
         format!(
             r#""type": "file", {repository},
       "commit": "0123456789abcdef0123456789abcdef01234567",
-      "path": "acts/XX-PA_2019-01-01.xml", "lines": {{"end": 11, "start": 8}}"#
+      "path": "{path}", "lines": {{"end": 11, "start": 8}}"#
         )
     };
-    let renamed = again(r#""repository": "examplia/renamed", "repository_id": 100200300"#);
-    let recased = again(r#""repository": "Examplia/Statutes""#);
-    let elsewhere = again(r#""repository": "examplia/renamed", "repository_id": 5"#);
+    // The largest numbers the schema takes, so that they name no repository on GitHub.
+    let then_renamed = |id: &str| {
+        let path = "acts/XX-PRA_2019-01-01.xml";
+        let first = again(
+            path,
+            r#""repository": "examplia/statutes", "repository_id": 9007199254740991"#,
+        );
+        let later = again(
+            path,
+            &format!(r#""repository": "examplia/renamed", "repository_id": {id}"#),
+        );
+        format!("{first}}}, {{{later}")
+    };
+    let renamed = then_renamed("9007199254740991");
+    let elsewhere = then_renamed("9007199254740990");
+    let recased = again("acts/XX-PA_2019-01-01.xml", r#""repository": "Examplia/Statutes""#);
     let cases = [
         (
             "a CLF ID",
@@ -177,7 +189,7 @@ fn a_submission_the_contract_does_not_allow_is_refused_offline() {
             run,
             &renamed,
             "invalid_submission",
-            "/evidence/1",
+            "/evidence/2",
         ),
         (
             "the same file in other case",

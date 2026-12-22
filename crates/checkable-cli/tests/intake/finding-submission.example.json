@@ -21,14 +21,12 @@
   "origin": {
     "type": "issue",
     "repository": "examplia/statutes",
-    "repository_id": 100200300,
     "number": 7
   },
   "evidence": [
     {
       "type": "file",
       "repository": "examplia/statutes",
-      "repository_id": 100200300,
       "commit": "0123456789abcdef0123456789abcdef01234567",
       "path": "acts/XX-PA_2019-01-01.xml",
       "lines": {
@@ -39,7 +37,6 @@
     {
       "type": "workflow_run",
       "repository": "examplia/statutes",
-      "repository_id": 100200300,
       "run_id": 4200000001,
       "attempt": 1
     }
@@ -47,7 +44,6 @@
   "proposed_fix": {
     "type": "pull_request",
     "repository": "examplia/statutes",
-    "repository_id": 100200300,
     "number": 8
   }
 }
