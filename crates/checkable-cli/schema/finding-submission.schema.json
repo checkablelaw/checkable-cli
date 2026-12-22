@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://checkablelaw.org/schema/0.1-draft/finding-submission.schema.json",
+  "title": "Checkable Law finding submission, 0.1 draft",
+  "description": "One private report about one citation, the same through the API, the CLI, MCP and a GitHub workflow. It holds no CLF ID, status or publication choice: a client can't set those. Test version: made-up law and made-up references only.",
+  "type": "object",
+  "required": ["contract", "submission_id", "test", "fictional", "source", "citation", "report"],
+  "additionalProperties": false,
+  "properties": {
+    "contract": {"const": "checkablelaw.finding-submission/0.1-draft"},
+    "submission_id": {
+      "description": "A random UUID made once, when the draft is made, and kept in the file. Each client that sends the file sends the same one.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "test": {"const": true},
+    "fictional": {"const": true},
+    "source": {
+      "description": "The Source release the reporter read the citation in.",
+      "type": "object",
+      "required": ["name", "release"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "maxLength": 60, "pattern": "^source-xx-[a-z0-9]+(-[a-z0-9]+)*$"},
+        "release": {"type": "string", "maxLength": 40, "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"}
+      }
+    },
+    "citation": {
+      "type": "object",
+      "required": ["regulation", "edition", "article", "target", "fingerprint"],
+      "additionalProperties": false,
+      "properties": {
+        "regulation": {"$ref": "#/$defs/regulation"},
+        "edition": {"type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"},
+        "article": {"$ref": "#/$defs/article"},
+        "target": {
+          "type": "object",
+          "required": ["regulation", "article"],
+          "additionalProperties": false,
+          "properties": {"regulation": {"$ref": "#/$defs/regulation"}, "article": {"$ref": "#/$defs/article"}}
+        },
+        "fingerprint": {
+          "description": "SHA-256 of the bytes of the law file that holds the citation.",
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "report": {
+      "description": "What is wrong, in the reporter's words. Private: the reporter and the editors read it.",
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "\\S"
+    },
+    "origin": {
+      "description": "Where the reporter came across the fault. It proves nothing.",
+      "$ref": "#/$defs/reference"
+    },
+    "evidence": {
+      "description": "What a reviewer can look at.",
+      "type": "array",
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/reference"}
+    },
+    "proposed_fix": {
+      "description": "A change someone proposes. Merging or closing it changes nothing about the finding.",
+      "$ref": "#/$defs/reference",
+      "properties": {"type": {"enum": ["commit", "pull_request"]}}
+    }
+  },
+  "$defs": {
+    "regulation": {"type": "string", "maxLength": 40, "pattern": "^XX-[A-Z]+$"},
+    "article": {"type": "string", "pattern": "^[1-9][0-9]{0,4}$"},
+    "number": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "repository": {
+      "description": "owner/name on GitHub. The test version takes the made-up owner examplia alone.",
+      "type": "string",
+      "maxLength": 140,
+      "pattern": "^[Ee][Xx][Aa][Mm][Pp][Ll][Ii][Aa]/[A-Za-z0-9_.-]{1,100}$"
+    },
+    "reference": {
+      "description": "A typed GitHub reference, never a URL. repository_id is GitHub's own number for the repository and outlives a rename.",
+      "type": "object",
+      "required": ["type", "repository"],
+      "properties": {"type": {"enum": ["repository", "commit", "file", "issue", "pull_request", "workflow_run"]}},
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {"type": {"const": "repository"}, "repository": {"$ref": "#/$defs/repository"}, "repository_id": {"$ref": "#/$defs/number"}}
+        },
+        {
+          "required": ["commit"],
+          "additionalProperties": false,
+          "properties": {"type": {"const": "commit"}, "repository": {"$ref": "#/$defs/repository"}, "repository_id": {"$ref": "#/$defs/number"}, "commit": {"$ref": "#/$defs/commit"}}
+        },
+        {
+          "required": ["commit", "path"],
+          "additionalProperties": false,
+          "properties": {
+            "type": {"const": "file"},
+            "repository": {"$ref": "#/$defs/repository"},
+            "repository_id": {"$ref": "#/$defs/number"},
+            "commit": {"$ref": "#/$defs/commit"},
+            "path": {"type": "string", "maxLength": 400, "pattern": "^([^./\\\\\\x00-\\x1f][^/\\\\\\x00-\\x1f]*|\\.[^./\\\\\\x00-\\x1f][^/\\\\\\x00-\\x1f]*|\\.\\.[^/\\\\\\x00-\\x1f]+)(/([^./\\\\\\x00-\\x1f][^/\\\\\\x00-\\x1f]*|\\.[^./\\\\\\x00-\\x1f][^/\\\\\\x00-\\x1f]*|\\.\\.[^/\\\\\\x00-\\x1f]+))*$"},
+            "lines": {
+              "type": "object",
+              "required": ["start", "end"],
+              "additionalProperties": false,
+              "properties": {"start": {"$ref": "#/$defs/number"}, "end": {"$ref": "#/$defs/number"}}
+            }
+          }
+        },
+        {
+          "required": ["number"],
+          "additionalProperties": false,
+          "properties": {"type": {"enum": ["issue", "pull_request"]}, "repository": {"$ref": "#/$defs/repository"}, "repository_id": {"$ref": "#/$defs/number"}, "number": {"$ref": "#/$defs/number"}}
+        },
+        {
+          "required": ["run_id"],
+          "additionalProperties": false,
+          "properties": {"type": {"const": "workflow_run"}, "repository": {"$ref": "#/$defs/repository"}, "repository_id": {"$ref": "#/$defs/number"}, "run_id": {"$ref": "#/$defs/number"}, "attempt": {"$ref": "#/$defs/number"}}
+        }
+      ]
+    }
+  }
+}

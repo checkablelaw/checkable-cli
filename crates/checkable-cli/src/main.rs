@@ -1,5 +1,7 @@
 mod cache;
+mod finding;
 mod law;
+mod mcp;
 mod output;
 mod register;
 mod seal;
@@ -28,6 +30,11 @@ Usage:
                                     print a record's inclusion proof
   check register verify <proof.json> (--root=<sha256:...> | --manifest=<manifest.json>)
                                     check an inclusion proof against a root or a manifest
+  check finding validate <file>     check a private finding submission (draft, made-up cases only) and print its fingerprint
+  check finding submit <file> [--confirm=<sha256:...>]
+                                    show the submission; send it only with the fingerprint it shows
+  check finding receipt <receipt>   read one of your own receipts
+  check mcp                         serve validate_finding, submit_finding and get_finding_receipt over MCP on stdin
 
 What 'check law' takes:
   a citation, a reference, a test vector, a fault row, formalisation.json, a .jsonl of fault rows or references,
@@ -43,7 +50,8 @@ Options:
   --version          print the tool's version
   --help             print this
 
-check reads only the files it is given. It reaches the network only with --fetch.
+check reads only the files it is given. It reaches the network only with --fetch, and to submit a finding or read a
+receipt. Those two need CHECK_TOKEN and CHECK_API_URL in the environment; there is no default address.
 Exit code 0 when everything checked passed, 1 when a check failed, 2 when check could not run.
 Checkable Law, the standards check implements: https://checkablelaw.org
 ";
@@ -77,7 +85,7 @@ fn parse(raw: impl Iterator<Item = OsString>) -> Result<Args, Usage> {
             "--fetch" => args.fetch = true,
             "--cache" => args.cache = Some(path("--cache")?),
             "--standard" => args.standard = Some(path("--standard")?),
-            flag if register::takes(flag) => args.words.push(word),
+            flag if register::takes(flag) || finding::takes(flag) => args.words.push(word),
             flag if flag.starts_with("--") && !matches!(flag, "--help" | "--version" | "--supports") => {
                 return Err(Usage(format!("unknown option {flag}")));
             }
@@ -115,14 +123,23 @@ fn run(args: &Args) -> Result<Outcome, Usage> {
     {
         return Err(Usage(format!("unknown option {option}")));
     }
+    if let Some(option) = words.iter().find(|w| finding::takes(w))
+        && words.first() != Some(&"finding")
+    {
+        return Err(Usage(format!("unknown option {option}")));
+    }
     match words.as_slice() {
         [] | ["help", ..] => Ok(Outcome::text(HELP)),
         ["seal", rest @ ..] => seal::run(rest),
         ["law", path] => law::run(path, args),
         ["law", ..] => Err(Usage("check law takes one path".into())),
         ["register", rest @ ..] => register::run(rest, args),
+        ["finding", rest @ ..] => finding::run(rest, args),
+        ["mcp"] => mcp::serve(&finding::tools(), std::io::stdin().lock(), std::io::stdout().lock())
+            .map(|()| Outcome::text(""))
+            .map_err(|e| Usage(format!("mcp: {e}"))),
         [other, ..] => Err(Usage(format!(
-            "unknown subject '{other}': check law, check seal or check register"
+            "unknown subject '{other}': check law, check seal, check register, check finding or check mcp"
         ))),
     }
 }

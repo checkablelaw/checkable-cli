@@ -7,6 +7,8 @@
 - Under 0.1.0-beta.2, every row of a run's three files is checked against the rules of core 10.5, on a line of its own. Two more lines check the folder as a whole: rule 6, one id per row, and rule 9, one end per target. A reference is read in the columns of a fault row, with its resolution's `basis`, as the standard's own checker reads it.
 - The draft's schemas bring its new fields and caveats: W, `read_by`, `source_coverage_from`, `source_regulation_dated`, `target_regulation_dated`, `reads`, `retroactive_commencement` and `ended_on_coverage_start`. The replay of core 6.5 knows `source_date_unknown`.
 - `check law` on the standard reads `vectors/rows/`: each vector's rows must break exactly the rules it lists.
+- `check finding validate`, `check finding submit` and `check finding receipt`, for the private intake's 0.1 draft contract. It takes made-up cases only, and no public intake is open. `submit` shows the submission and its fingerprint, and sends it only with that fingerprint in `--confirm`. The address and the token come from `CHECK_API_URL` and `CHECK_TOKEN`; neither has a default.
+- `check mcp` serves the same three over MCP on stdin and stdout, as `validate_finding`, `submit_finding` and `get_finding_receipt`.
 - The schema validator implements `maxProperties`, which the draft's vector schema uses.
 - `cargo test` compares `check law` with the standard's `checker/run` byte for byte, with exit codes, on every folder `checker/run` reads, on each vector of `vectors/rows/` as a run's rows, and on references seeded to break each rule of 10.5. CI pins VLRS at the commit the comparison was made against.
 

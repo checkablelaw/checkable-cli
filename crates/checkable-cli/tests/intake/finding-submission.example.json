@@ -1,0 +1,53 @@
+{
+  "contract": "checkablelaw.finding-submission/0.1-draft",
+  "submission_id": "7b0c1c52-6a0e-4d53-9f0e-2f6f4a1f9c11",
+  "test": true,
+  "fictional": true,
+  "source": {
+    "name": "source-xx-examplia",
+    "release": "0.2.0"
+  },
+  "citation": {
+    "regulation": "XX-PA",
+    "edition": "2019-01-01",
+    "article": "12",
+    "target": {
+      "regulation": "XX-PRA",
+      "article": "4"
+    },
+    "fingerprint": "sha256:2e4cf3963bb3e0316fc66852d68fc19a0a1bb851fb5574e78e862b3262d5a0b4"
+  },
+  "report": "Article 12 still cites article 4, which the cited act no longer prints.",
+  "origin": {
+    "type": "issue",
+    "repository": "examplia/statutes",
+    "repository_id": 100200300,
+    "number": 7
+  },
+  "evidence": [
+    {
+      "type": "file",
+      "repository": "examplia/statutes",
+      "repository_id": 100200300,
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "path": "acts/XX-PA_2019-01-01.xml",
+      "lines": {
+        "start": 8,
+        "end": 11
+      }
+    },
+    {
+      "type": "workflow_run",
+      "repository": "examplia/statutes",
+      "repository_id": 100200300,
+      "run_id": 4200000001,
+      "attempt": 1
+    }
+  ],
+  "proposed_fix": {
+    "type": "pull_request",
+    "repository": "examplia/statutes",
+    "repository_id": 100200300,
+    "number": 8
+  }
+}
