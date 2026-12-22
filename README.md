@@ -1,4 +1,4 @@
-<img src="art/header.webp" width="840" alt="Checkable CLI">
+<img src=".github/assets/header.webp" width="840" alt="Checkable CLI">
 
 # Checkable CLI
 
@@ -71,14 +71,14 @@ If a check passes where it should fail, report it privately, as [the security po
 
 ## Licence
 
-The code is under the Apache License 2.0. See [the licence](LICENSE). The binary carries schemas and annexes of VLRS and VCRS, which are under CC BY 4.0. [The notice](NOTICE) names them. [A separate notice](art/NOTICE.md) covers the names in `art`.
+The code is under the Apache License 2.0. See [the licence](LICENSE). The binary carries schemas and annexes of VLRS and VCRS, which are under CC BY 4.0. [The notice](NOTICE) names them. [A separate notice](.github/assets/NOTICE.md) covers the names in `.github/assets`.
 
 ## Part of Checkable Law
 
 `check` checks against these three standards:
 
-<a href="https://github.com/checkablelaw/vlrs"><picture><source media="(prefers-color-scheme: dark)" srcset="art/wordmark-vlrs-dark.png"><img src="art/wordmark-vlrs-light.png" height="50" alt="VLRS"></picture></a>
-<a href="https://github.com/checkablelaw/vcrs"><picture><source media="(prefers-color-scheme: dark)" srcset="art/wordmark-vcrs-dark.png"><img src="art/wordmark-vcrs-light.png" height="50" alt="VCRS"></picture></a>
-<a href="https://github.com/checkablelaw/seal"><picture><source media="(prefers-color-scheme: dark)" srcset="art/wordmark-seal-dark.png"><img src="art/wordmark-seal-light.png" height="50" alt="SEAL"></picture></a>
+<a href="https://github.com/checkablelaw/vlrs"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/wordmark-vlrs-dark.png"><img src=".github/assets/wordmark-vlrs-light.png" height="50" alt="VLRS"></picture></a>
+<a href="https://github.com/checkablelaw/vcrs"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/wordmark-vcrs-dark.png"><img src=".github/assets/wordmark-vcrs-light.png" height="50" alt="VCRS"></picture></a>
+<a href="https://github.com/checkablelaw/seal"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/wordmark-seal-dark.png"><img src=".github/assets/wordmark-seal-light.png" height="50" alt="SEAL"></picture></a>
 
 [Read the guides](https://checkablelaw.org/docs) or see [all standards and tools](https://github.com/checkablelaw).
