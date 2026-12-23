@@ -372,7 +372,8 @@ fn the_standard_names_the_version_check_implements_wherever_it_names_one() {
         for entry in std::fs::read_dir(dir).expect("a folder") {
             let path = entry.expect("an entry").path();
             let relative = path.strip_prefix(root).expect("under root").display().to_string();
-            if ["releases", "jurisdictions", ".git"]
+            // The README shows how to cite the latest release, which can be older than the draft in this folder.
+            if ["releases", "jurisdictions", ".git", "README.md"]
                 .iter()
                 .any(|skip| relative == *skip)
             {
@@ -414,7 +415,6 @@ fn the_standard_names_the_version_check_implements_wherever_it_names_one() {
     walk(&root, &root, &mut found);
     for must in [
         "core.md",
-        "README.md",
         "annexes/_template.md",
         "annexes/nl.md",
         "annexes/pt.md",
