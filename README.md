@@ -45,7 +45,7 @@ The `check finding` commands and `check mcp` are on `main` and in no release. Th
 
 ## What a pass leaves open
 
-For a citation or a reference, `check law` compares fingerprints with bytes. It doesn't compare labels: change a citation of article 119a to article 120, and it still passes. Read the cited bytes yourself, and compare the article number and heading. For a run's folder, it checks the format of the rows, not the bytes behind them. No pass says what the law means or whether it applies to your case.
+For a citation or a reference, `check law` compares fingerprints with bytes. It doesn't compare labels: change a citation of article 119a to article 120, and it still passes. Read the cited bytes yourself, and compare the article number and heading. `check law` doesn't compare the dates in a citation either: a citation whose `as_of` falls outside its own `in_force` still passes. Compare `as_of` with the period the publisher states for that version. For a run's folder, it checks the format of the rows, not the bytes behind them. No pass says what the law means or whether it applies to your case.
 
 `check register` doesn't show that the facts in an export are true. `check seal` doesn't check a seal's timestamp proof. [What a check proves](https://checkablelaw.org/docs/what-a-check-proves) covers every kind of file.
 
