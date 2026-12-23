@@ -53,6 +53,8 @@ This leaves out the `fetch` feature, so the binary has no `--fetch` and no code 
 - `SHA256SUMS`, one fingerprint per binary. See [fingerprints](fingerprints.md).
 - `NOTICE`, since every binary carries the schemas of VLRS and VCRS and VCRS's annexes, which are CC BY 4.0.
 
+A version with a SemVer pre-release part, such as `0.2.0-beta.1`, becomes a pre-release on GitHub, so it is never the latest release. After 0.1.0, the release workflow never changes a release that exists. Don't run the workflow for 0.1.0 again: GitHub then uses the workflow of that tag, which replaces the published files. When a run stops halfway and leaves a draft, delete the draft on GitHub and run the workflow again.
+
 ## Tests
 
 The tests need SEAL, VLRS and VCRS checked out beside this repository, at the commits `.github/workflows/ci.yml` pins:

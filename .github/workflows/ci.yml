@@ -74,6 +74,14 @@ jobs:
       - run: cargo test --locked --all-targets
       - run: cargo test --locked --doc
 
+  release:
+    name: Release script
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: .github/release-test.sh
+
   audit:
     name: Security audit
     runs-on: ubuntu-latest

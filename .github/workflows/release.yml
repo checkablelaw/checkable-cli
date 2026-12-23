@@ -7,6 +7,9 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
 jobs:
   version:
     name: Check the tag
@@ -78,28 +81,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Write SHA256SUMS as docs/fingerprints.md spells it
-        working-directory: dist
-        run: |
-          binaries=(check-*)
-          test "${#binaries[@]}" -eq 4
-          for file in "${binaries[@]}"; do
-            echo "sha256:$(sha256sum "$file" | cut -d' ' -f1)  $file"
-          done > SHA256SUMS
-          cat SHA256SUMS
-          cp ../NOTICE .
-      - name: Create the GitHub Release from the changelog, or add the files to it
-        run: |
-          awk -v version="${GITHUB_REF_NAME#v}" '
-            index($0, "## [" version "]") == 1 { found = 1; next }
-            found && /^## / { exit }
-            found { print }
-          ' CHANGELOG.md > notes.md
-          test -s notes.md
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
-          else
-            gh release create "$GITHUB_REF_NAME" dist/* --title "Checkable CLI $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
-          fi
+      - name: Create the GitHub Release, unless the tag has one
+        run: .github/release.sh dist
         env:
           GH_TOKEN: ${{ github.token }}
