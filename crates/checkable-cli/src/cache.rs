@@ -8,19 +8,6 @@ fn user_agent(set: Option<String>) -> String {
     set.unwrap_or_else(|| format!("check/{} (+https://checkablelaw.org)", env!("CARGO_PKG_VERSION")))
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn the_user_agent_names_check_and_its_version_unless_check_user_agent_is_set() {
-        assert_eq!(
-            super::user_agent(None),
-            format!("check/{} (+https://checkablelaw.org)", env!("CARGO_PKG_VERSION"))
-        );
-        assert_eq!(super::user_agent(Some("mine/1".into())), "mine/1");
-        assert_eq!(super::user_agent(Some(String::new())), "");
-    }
-}
-
 /// The publisher's bytes from a folder on disk, in the layout the reference checker writes: `blob-<hex>` for a
 /// document, `pub-<regulation>_manifest.xml` for a manifest. It fetches what it lacks only when allowed to.
 #[derive(Debug)]
@@ -131,5 +118,18 @@ impl Publisher for Cache {
         }
         let path = self.dir.join(format!("pub-{regulation}_manifest.xml"));
         self.read_or_fetch(&path, url, |_| Ok(()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_user_agent_names_check_and_its_version_unless_check_user_agent_is_set() {
+        assert_eq!(
+            super::user_agent(None),
+            format!("check/{} (+https://checkablelaw.org)", env!("CARGO_PKG_VERSION"))
+        );
+        assert_eq!(super::user_agent(Some("mine/1".into())), "mine/1");
+        assert_eq!(super::user_agent(Some(String::new())), "");
     }
 }
