@@ -77,6 +77,8 @@ cargo clippy --all-targets
 
 The tests run SEAL's and VCRS's `vectors/`, hold the built-in schemas and annexes byte for byte equal to the standards' own folders, replay VCRS for PHP's frozen answers, compare `check law` with VLRS's `checker/run` on every folder it reads and on seeded rows that break each rule of core 10.5, and run `check` itself on each kind of file. CI runs them on stable Rust and on 1.88.
 
+GitHub is short of Macs. When it finds none for a job in about 15 minutes, it cancels the job before any step runs, and a higher `timeout-minutes` doesn't change that. On `main`, `.github/workflows/retry.yml` then runs the lost job again, up to six attempts in all. It never retries a run in which a check failed. The release workflow has no such retry: use 'Re-run failed jobs' on its page.
+
 ## Crates
 
 | Crate | Does | Builds for the browser |

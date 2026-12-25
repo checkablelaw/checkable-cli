@@ -1,0 +1,29 @@
+name: Retry CI without a machine
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.id }}
+
+jobs:
+  retry:
+    name: Retry lost jobs
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    # Room for five retries that each wait 15 minutes, and a last one that also runs.
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: .github/retry.sh "$RUN"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}

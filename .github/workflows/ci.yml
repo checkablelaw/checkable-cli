@@ -81,6 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: .github/release-test.sh
+      - run: .github/retry-test.sh
 
   audit:
     name: Security audit
