@@ -8,7 +8,8 @@ import hashlib
 import json
 import sys
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+from socketserver import ThreadingTCPServer
 
 RECEIPT = "checkablelaw.finding-receipt/0.1-draft"
 TOKENS = {
@@ -109,6 +110,8 @@ class Intake(BaseHTTPRequestHandler):
         self.answer(201, receipt)
 
 
-server = ThreadingHTTPServer(("127.0.0.1", 0), Intake)
-print(f"http://127.0.0.1:{server.server_port}", flush=True)
+# ThreadingHTTPServer looks up the host's name when it starts, which can take 35 seconds on a Mac.
+server = ThreadingTCPServer(("127.0.0.1", 0), Intake)
+server.daemon_threads = True
+print(f"http://127.0.0.1:{server.server_address[1]}", flush=True)
 server.serve_forever()
