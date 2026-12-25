@@ -92,6 +92,12 @@ impl Schemas {
         names
     }
 
+    /// The `$id` of the schema of that file name.
+    #[must_use]
+    pub fn id(&self, name: &str) -> Option<&str> {
+        self.id_of.get(name).map(String::as_str)
+    }
+
     /// Every error the instance has against the schema of that file name, as `path: message`.
     ///
     /// # Errors

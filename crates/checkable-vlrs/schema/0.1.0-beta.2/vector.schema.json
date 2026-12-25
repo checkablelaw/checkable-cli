@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://vlrs.org/schema/0.1.0-beta.2/vector.schema.json",
+    "$id": "https://checkablelaw.org/standards/vlrs/schema/0.1.0-beta.2/vector.schema.json",
     "title": "VLRS test vector",
     "description": "A real case from a register, frozen with the answer an implementation must give, the publisher files it rests on and the day it was taken (core 0.1.0-beta.2, section 11.2).",
     "type": "object",

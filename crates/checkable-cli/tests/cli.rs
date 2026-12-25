@@ -1000,14 +1000,13 @@ fn register_command_lines_answer_as_bin_vcrs_does_under_checks_exit_codes() {
 }
 
 #[test]
-fn the_standard_folder_passes_every_check_that_needs_no_publisher_bytes() {
-    let out = check(&[
-        "law",
-        "--json",
-        "--cache",
-        "/nonexistent",
-        sibling("vlrs").to_str().unwrap(),
-    ]);
+fn the_draft_and_the_released_folder_pass_every_check_that_needs_no_publisher_bytes() {
+    passes_every_check_that_needs_no_publisher_bytes(&sibling("vlrs"));
+    passes_every_check_that_needs_no_publisher_bytes(&sibling("vlrs/releases/0.1.0-beta.1"));
+}
+
+fn passes_every_check_that_needs_no_publisher_bytes(folder: &Path) {
+    let out = check(&["law", "--json", "--cache", "/nonexistent", folder.to_str().unwrap()]);
     let report = checkable_seal::parse(&out.stdout).unwrap();
     let lines = report.get("lines").and_then(|l| l.as_array()).unwrap();
     let text = |line: &checkable_seal::Value, name: &str| line.get(name).and_then(|v| v.as_str()).unwrap().to_string();

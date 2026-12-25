@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://vlrs.org/schema/0.1.0-beta.2/citation.schema.json",
+    "$id": "https://checkablelaw.org/standards/vlrs/schema/0.1.0-beta.2/citation.schema.json",
     "title": "VLRS citation",
     "description": "A text of law cited down to the bytes the publisher served: register, regulation, rendition, unit, the SHA-256 of the document and the span of the unit inside it (core 0.1.0-beta.2, section 5).",
     "type": "object",

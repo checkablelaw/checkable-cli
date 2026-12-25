@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://vlrs.org/schema/0.1.0-beta.2/reference.schema.json",
+    "$id": "https://checkablelaw.org/standards/vlrs/schema/0.1.0-beta.2/reference.schema.json",
     "title": "VLRS reference with its resolution",
     "description": "A link from a source unit to a target unit, who states it, and its resolution at a moment (core 0.1.0-beta.2, section 6).",
     "type": "object",

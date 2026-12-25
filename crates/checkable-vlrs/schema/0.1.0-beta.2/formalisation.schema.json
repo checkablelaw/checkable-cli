@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://vlrs.org/schema/0.1.0-beta.2/formalisation.schema.json",
+    "$id": "https://checkablelaw.org/standards/vlrs/schema/0.1.0-beta.2/formalisation.schema.json",
     "title": "VLRS fields added to formalisation.json",
     "description": "The fields this standard adds to a project's formalisation.json under the shared standards, draft 0.1 (core 0.1.0-beta.2, section 10.1). Every field is optional for a project that claims no level; the shared standards' own fields pass through unchanged.",
     "type": "object",

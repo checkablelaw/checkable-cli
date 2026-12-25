@@ -387,7 +387,7 @@ fn the_standard_names_the_version_check_implements_wherever_it_names_one() {
                 continue;
             };
             let mut versions: Vec<String> = Vec::new();
-            for marker in ["VCRS ", "vcrs.org/v/"] {
+            for marker in ["VCRS ", "checkablelaw.org/standards/vcrs/v/"] {
                 for (at, _) in text.match_indices(marker) {
                     let rest = &text[at + marker.len()..];
                     let end = rest
@@ -436,7 +436,7 @@ fn the_standard_names_the_version_check_implements_wherever_it_names_one() {
         let value =
             parse(&std::fs::read(standard(&format!("schema/{schema}.schema.json"))).expect("readable")).expect("JSON");
         let id = format!(
-            "https://vcrs.org/schema/{}/{schema}.schema.json",
+            "https://checkablelaw.org/standards/vcrs/schema/{}/{schema}.schema.json",
             checkable_vcrs::STANDARD_VERSION
         );
         assert_eq!(value.get("$id").and_then(Value::as_str), Some(id.as_str()));

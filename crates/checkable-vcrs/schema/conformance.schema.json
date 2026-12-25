@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://vcrs.org/schema/0.2.0-beta.2/conformance.schema.json",
+    "$id": "https://checkablelaw.org/standards/vcrs/schema/0.2.0-beta.2/conformance.schema.json",
     "title": "VCRS conformance statement",
     "description": "The one-page statement a representative publishes when it claims a level (VCRS 0.2.0-beta.2, section 11.2). No personal data.",
     "type": "object",

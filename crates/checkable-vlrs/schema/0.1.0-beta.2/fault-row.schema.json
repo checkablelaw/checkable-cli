@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://vlrs.org/schema/0.1.0-beta.2/fault-row.schema.json",
+    "$id": "https://checkablelaw.org/standards/vlrs/schema/0.1.0-beta.2/fault-row.schema.json",
     "title": "VLRS columns added to a fault row",
     "description": "The columns this standard adds to a row of results/faults.jsonl under the shared standards, draft 0.1 (core 0.1.0-beta.2, section 10.2). The shared standards' own columns pass through unchanged. Every added column is optional for a project that claims no level.",
     "type": "object",

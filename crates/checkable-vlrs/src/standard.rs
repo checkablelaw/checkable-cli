@@ -703,6 +703,23 @@ pub fn check_standard(
         vectors: vectors.len(),
         ..Report::default()
     };
+    // The files of 0.1.0-beta.1 name vlrs.org and stay as released; its own checker doesn't test their `$id`s.
+    if version != "0.1.0-beta.1" {
+        let mut names = schemas.names();
+        names.sort_unstable();
+        for name in names {
+            let address = format!("https://checkablelaw.org/standards/vlrs/schema/{version}/{name}");
+            let id = schemas.id(name).unwrap_or_default();
+            report.report(
+                format!("schema/{name} is identified by {address}"),
+                if id == address {
+                    vec![]
+                } else {
+                    vec![format!("its $id is {id}")]
+                },
+            );
+        }
+    }
     for (name, v) in vectors {
         if let Some(row) = checker.check(name, v, publisher, &mut report) {
             report.rows.push(row);
@@ -779,6 +796,14 @@ fn controls(checker: &Vectors, vectors: &[(String, Value)], report: &mut Report)
         return;
     };
     let vector = |doc: &Value| checker.errors("vector.schema.json", doc);
+    // 0.1.0-beta.1 has no `read_by`, so its schema refuses a words_check that carries one, whatever else it holds.
+    let words_check = |text: &str| {
+        let mut check = json(text);
+        if checker.has_rules() {
+            check.set("read_by", json(r#"{"kind":"model"}"#));
+        }
+        check
+    };
 
     report.note("negative controls, each must be refused:");
     let d = v0
@@ -893,9 +918,7 @@ fn controls(checker: &Vectors, vectors: &[(String, Value)], report: &mut Report)
             changed(m, REFERENCE, |r| {
                 r.set(
                     "words_check",
-                    json(
-                        r#"{"cites_target":false,"basis":"reading","by":"example","read_by":{"kind":"model"},"on":"2026-12-10"}"#,
-                    ),
+                    words_check(r#"{"cites_target":false,"basis":"reading","by":"example","on":"2026-12-10"}"#),
                 )
             }),
         ),
@@ -904,9 +927,7 @@ fn controls(checker: &Vectors, vectors: &[(String, Value)], report: &mut Report)
             changed(m, REFERENCE, |r| {
                 r.set(
                     "words_check",
-                    json(
-                        r#"{"cites_target":true,"basis":"mechanical","by":"example","read_by":{"kind":"model"},"on":"2026-12-10"}"#,
-                    ),
+                    words_check(r#"{"cites_target":true,"basis":"mechanical","by":"example","on":"2026-12-10"}"#),
                 )
             }),
         ),
@@ -927,8 +948,8 @@ fn controls(checker: &Vectors, vectors: &[(String, Value)], report: &mut Report)
     words.remove("resolution");
     words.set(
         "words_check",
-        json(
-            r#"{"cites_target":false,"basis":"reading","by":"example","read_by":{"kind":"model"},"on":"2026-12-10","note":"The words cite another article."}"#,
+        words_check(
+            r#"{"cites_target":false,"basis":"reading","by":"example","on":"2026-12-10","note":"The words cite another article."}"#,
         ),
     );
     report.report(

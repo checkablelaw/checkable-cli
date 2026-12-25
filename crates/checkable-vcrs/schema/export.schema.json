@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://vcrs.org/schema/0.2.0-beta.2/export.schema.json",
+    "$id": "https://checkablelaw.org/standards/vcrs/schema/0.2.0-beta.2/export.schema.json",
     "title": "VCRS facts export",
     "description": "A claimant register in the open format of VCRS 0.2.0-beta.2, section 11.1: the facts that set each record's grade, without the names, contact details and documents behind them. Its records keep their pseudonymous identifiers, so for whoever can link them to the source records, the representative first, the export is personal data.",
     "type": "object",

@@ -15,6 +15,8 @@
 **Changed**
 - A file or folder that names no version VLRS has released or drafted is checked against the current draft, 0.1.0-beta.2, as the standard's checker does. Checkable CLI 0.1.0 checked it against 0.1.0-beta.1.
 - `check --supports` names VLRS 0.1.0-beta.1 as released and 0.1.0-beta.2 as the current draft.
+- The VCRS schemas `check register` carries name the standard's address, `https://checkablelaw.org/standards/vcrs/schema/0.2.0-beta.2/`, in place of vcrs.org, as the standard's folder does. Its output does not change.
+- The schemas of the VLRS draft `check law` carries name `https://checkablelaw.org/standards/vlrs/schema/0.1.0-beta.2/`, in place of vlrs.org. On a standard's folder other than 0.1.0-beta.1, `check law` tests each schema's `$id`, as the standard's checker does. The schemas of 0.1.0-beta.1 stay as released.
 - A single fault row, reference or `.jsonl` of rows that names 0.1.0-beta.2, or no version, also gets a line per row for the rules of 10.5.
 - The repository is `checkablelaw/cli`. The package stays `checkable-cli` and the command `check`, and GitHub redirects the old address.
 - The README links to the guides at checkablelaw.org/docs. Its comparison with the other checkers, with where `check register` and `bin/vcrs` differ, moved to `docs/comparison.md`.

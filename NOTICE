@@ -16,10 +16,10 @@ VLRS is drafted by Steddle and licensed under Creative Commons Attribution 4.0
 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
 
 Source: https://vlrs.org/schema/0.1.0-beta.1/ and
-https://vlrs.org/schema/0.1.0-beta.2/, from the repository checkablelaw/vlrs at
-commit 8bdc2ca: its releases/0.1.0-beta.1/schema/ and its schema/. The files are
-copied unchanged; a test holds them byte for byte equal to the standard's own
-folders.
+https://checkablelaw.org/standards/vlrs/schema/0.1.0-beta.2/, from the
+repository checkablelaw/vlrs at commit 5ae1cac: its releases/0.1.0-beta.1/schema/
+and its schema/. The files are copied unchanged; a test holds them byte for byte
+equal to the standard's own folders.
 
 VLRS is a draft for consultation and is not legal advice. It comes
 without warranty, as section 5 of CC BY 4.0 sets out.
@@ -40,9 +40,10 @@ and its ten annexes as JSON, in crates/checkable-vcrs/annexes/:
 VCRS is drafted by Steddle and licensed under Creative Commons Attribution 4.0
 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
 
-Source: https://vcrs.org/schema/0.2.0-beta.2/ and the standard's annexes/, from
-the repository checkablelaw/vcrs at commit bbb33fd. The files are copied
-unchanged; tests hold them byte for byte equal to the standard's own folders.
+Source: https://checkablelaw.org/standards/vcrs/schema/0.2.0-beta.2/ and the
+standard's annexes/, from the repository checkablelaw/vcrs at commit 74e22f4.
+The files are copied unchanged; tests hold them byte for byte equal to the
+standard's own folders.
 
 VCRS is a draft for consultation and is not legal advice. It comes without
 warranty, as section 5 of CC BY 4.0 sets out.
