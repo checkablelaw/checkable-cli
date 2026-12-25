@@ -1,4 +1,4 @@
-"""A stand-in for the private intake of LAW-107, contract 0.1 draft. It keeps everything in memory and is no proof of
+"""A stand-in for the private intake, contract 0.1 draft. It keeps everything in memory and is no proof of
 what the real intake does. It computes the fingerprint itself, so a client that got it wrong is refused.
 
 Run: python3 server.py [--closed]. It prints its address, and answers GET /state with the number of reports held.
